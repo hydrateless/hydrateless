@@ -248,6 +248,40 @@
   color: inherit;
 }
 
+@container (max-width: 31.99rem) {
+  /* One row of swatches for each role, with the intent under each. */
+  .vp-doc .docs-intents tbody tr {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 0.6rem;
+  }
+
+  .vp-doc .docs-intents tbody tr > :first-child {
+    grid-column: 1 / -1;
+    width: auto;
+    padding: 0;
+  }
+
+  .vp-doc .docs-intents tbody td {
+    margin: 0;
+    font-size: 0.75rem;
+    color: var(--vp-c-text-2);
+  }
+
+  .docs-intents td::after {
+    display: block;
+    content: attr(data-label);
+    text-transform: capitalize;
+  }
+
+  /* As tall as a swatch, so the labels line up. */
+  .docs-intents td .docs-muted {
+    display: flex;
+    align-items: center;
+    block-size: 1.75rem;
+  }
+}
+
 .docs-chip {
   display: block;
   inline-size: min(100%, 3.5rem);

@@ -66,7 +66,7 @@ import '@hydrateless/auto';
 ```
 
 It looks for attributes such as `data-hl-tabs`, loads the enhancers for the
-components it finds, and keeps watching for new ones. The loader is about 1.5 kB
+components it finds, and keeps watching for new ones. The loader is about 1 kB
 compressed, and each enhancer is between 1 and 5 kB.
 
 ### Or call them yourself

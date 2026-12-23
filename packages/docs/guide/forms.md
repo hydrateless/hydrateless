@@ -40,7 +40,7 @@ Mark the field, mark the control, and point to the message:
 `data-hl-invalid` on the field colors the label. In the framework components,
 passing `error` does all of it.
 
-Say what to do next. "Enter an email address, such as ada@example.com" helps more
+Say what to do next. "Enter an email address, such as `ada@example.com`" helps more
 than "Invalid email."
 
 ## Validate

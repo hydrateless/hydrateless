@@ -111,7 +111,7 @@ const usage = computed(() => {
         <a :href="withBase('/guide/getting-started#add-the-enhancers')">The auto-loader</a> finds
         <code>{{ enhancer.selector }}</code> and loads this enhancer for you. To call it yourself:
       </p>
-      <CodeView :code="usage" lang="ts" />
+      <CodeView :code="usage" lang="ts" filename="JavaScript" />
 
       <SectionHeading id="options" :level="3">Options</SectionHeading>
       <p>

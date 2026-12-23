@@ -57,7 +57,7 @@ import Base from '../layouts/Base.astro';
 </Base>
 ```
 
-The auto-loader is about 1.5 kB compressed, and it loads an enhancer only when
+The auto-loader is about 1 kB compressed, and it loads an enhancer only when
 the page has a component that uses it.
 
 ## Load one enhancer

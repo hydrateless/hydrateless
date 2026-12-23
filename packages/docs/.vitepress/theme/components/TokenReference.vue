@@ -52,7 +52,7 @@ const id = (title: string): string => title.toLowerCase().replace(/\W+/g, '-');
               <code>{{ role.suffix || '(none)' }}</code>
               <span>{{ role.description }}</span>
             </th>
-            <td v-for="intent in intents" :key="intent">
+            <td v-for="intent in intents" :key="intent" :data-label="intent">
               <span
                 v-if="defined.has(`--hl-${intent}${role.suffix}`)"
                 class="docs-chip"

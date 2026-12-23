@@ -44,6 +44,7 @@
 
 .docs-copy {
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
   gap: 0.35rem;
   margin-inline-start: auto;
@@ -63,21 +64,9 @@
 }
 
 .docs-copy svg {
+  flex-shrink: 0;
   inline-size: 14px;
   block-size: 14px;
-}
-
-/* Without a bar the button floats over the corner of the code. */
-.docs-code > .docs-copy {
-  position: absolute;
-  inset-block-start: 0.45rem;
-  inset-inline-end: 0.45rem;
-  z-index: 1;
-  background: var(--code-bg);
-}
-
-.docs-code > .docs-copy + .docs-sr-only + pre {
-  padding-inline-end: 5.5rem;
 }
 
 .tok-comment {

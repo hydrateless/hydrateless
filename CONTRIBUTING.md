@@ -67,7 +67,7 @@ The docs suite checks playground controls, resets, framework examples, keyboard 
 
 1. Create `packages/enhancers/src/<name>/index.ts` with `defineEnhancer`, a TSDoc comment on every export, and a unit test beside it.
 2. Export it from `packages/enhancers/src/index.ts`, add the subpath to `package.json` `exports` and `tsup.config.ts`, and add its `{ name, selector }` to `manifest.ts`. The auto-loader's typed loader maps (`auto/src/index.ts` and `cdn.ts`) fail to compile until they know the new name.
-3. Add the CSS hooks it needs to the component stylesheet, the docs component data (`packages/docs/.vitepress/data/components/`), the docs demo runtime (`demo-runtime.ts`), a row in `reference.md`, and an e2e fixture and spec.
+3. Add the CSS hooks it needs to the component stylesheet, the docs component data (`packages/docs/.vitepress/data/components/`), the docs demo runtime (`demo-runtime.ts`), and an e2e fixture and spec. The tables in `reference.md` are generated from the source, so they need no edits.
 4. If a framework component should wrap it, add it to all three bindings; `test-setup/component-contract.ts` fails any package that lags behind.
 
 ## Coding guidelines

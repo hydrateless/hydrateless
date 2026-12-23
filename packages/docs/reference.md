@@ -61,16 +61,17 @@ tabs.api?.setValue('install', { silent: true });
 Components also send events that bubble, so one listener can cover the whole
 page:
 
-| Event            | Sent when                                           | `event.detail`                                                    | Can cancel |
-| ---------------- | --------------------------------------------------- | ----------------------------------------------------------------- | ---------- |
-| `hl:change`      | A value changed: a tab, a sort order, a page number | `{ value }`                                                       | No         |
-| `hl:open-change` | Something opened or closed                          | `{ open }`, plus `toast` for toasts                               | No         |
-| `hl:select`      | Someone chose a menu item or an option              | `{ value, item }` in menus, and `{ value, option }` in a combobox | Yes        |
-| `hl:command`     | Someone ran a command in the command palette        | `{ value, item }`                                                 | Yes        |
+| Event            | Sent when                                           | `event.detail`                               |
+| ---------------- | --------------------------------------------------- | -------------------------------------------- |
+| `hl:change`      | A value changed: a tab, a sort order, a page number | `{ value }`                                  |
+| `hl:open-change` | Something opened or closed                          | `{ open }`, plus `toast` for toasts          |
+| `hl:select`      | Someone chose a menu item or an option              | `{ value, item }`, or `option` in a combobox |
+| `hl:command`     | Someone ran a command in the command palette        | `{ value, item }`                            |
 
 Menu items that turn on and off add `checked` to `hl:select`.
 
-To stop a selection, call `preventDefault()`. The item keeps its old state:
+You can cancel `hl:select` and `hl:command` with `preventDefault()`. The item keeps
+its old state, and nothing else happens:
 
 ```js
 document.addEventListener('hl:select', (event) => {
