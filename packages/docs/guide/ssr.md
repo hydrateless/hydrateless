@@ -1,101 +1,66 @@
+---
+description: Render components on the server so they look right and work before any JavaScript loads.
+---
+
 # Server-Side Rendering
 
-Hydrateless is a natural fit for server-side rendering (SSR) and static site
-generation (SSG). Because components are plain semantic HTML styled with CSS,
-the markup you render on the server is fully functional before any JavaScript
-runs: modals open through Invoker Commands, popovers through `popovertarget`,
-accordions through `<details>`. There's no hydration step to wait for and no
-flash of non-interactive content.
+Hydrateless components are HTML, so a page from the server is complete when it
+arrives. Dialogs open, sections expand, and forms submit before any JavaScript
+loads. Enhancers add to that HTML and never replace it, so nothing jumps.
 
-## The mental model
+## Send the right state
 
-1. **Render HTML on the server.** Components are plain HTML elements with
-   `.hl-*` styling classes and optional `data-hl-*` enhancer attributes. Many
-   (accordion, disclosure, modal, drawer, popover, dropdown, tooltip) work with
-   CSS and the platform alone.
-2. **Ship the CSS.** Include `hydrateless` in your stylesheet bundle so the
-   server-rendered markup is styled immediately.
-3. **Enhance on the client (optional).** For behavior the platform can't express
-   (roving focus, typeahead, single-open accordions), run the enhancers after
-   the document loads.
+Write the starting state into the HTML. The browser shows it at once, and the
+enhancer picks up from there:
 
-The enhancers only **add** behavior (event listeners and ARIA attributes) to
-existing DOM; they never replace it, so there is no server/client markup
-mismatch to reconcile.
+| Component | Write                                                               |
+| --------- | ------------------------------------------------------------------- |
+| Tabs      | `aria-selected="true"` on one tab, and `hidden` on the other panels |
+| Accordion | `open` on the sections that start open                              |
+| Dropdown  | `popover` on the menu, and `popovertarget` on the button            |
+| Menu item | `aria-checked` on items that turn on and off                        |
+| Table     | `aria-sort` on the column the rows are sorted by                    |
 
-## Enhancers are no-ops on the server
+The [React](/frameworks/react), [Vue](/frameworks/vue), and
+[Svelte](/frameworks/svelte) components do this from their props.
 
-Every enhancer resolves its container lazily. Called without a container in a
-browser it defaults to `document`; called outside a browser (Node, a worker, a
-test without a DOM) it returns an empty handle instead of throwing:
+## Start the enhancers
+
+On the client, import the auto-loader once:
+
+```js
+import '@hydrateless/auto';
+```
+
+It waits for the HTML, enhances the components it finds, and handles any that
+arrive later, including streamed content and pages loaded by a client-side router.
+
+## Run on the server safely
+
+You can import and call enhancers in code that also runs on the server. Without a
+document, they do nothing and return an empty handle:
 
 ```js
 import { enhanceTabs } from '@hydrateless/enhancers/tabs';
 
-const handle = enhanceTabs();
-// On the server: { instances: [], api: null, destroy() {} }
+const tabs = enhanceTabs();
+tabs.api; // null on the server
 ```
 
-That makes it safe to import and call enhancers from shared modules that run in
-both environments. The framework bindings rely on this: their components render
-role and ARIA state on the server and attach the enhancer in a mount effect.
+## Enhance one part of a page
 
-## Render state on the server
-
-Because the enhancers read initial state from the markup, put it there:
-
-- Tabs: `aria-selected="true"` on the selected tab and `hidden` on the other
-  panels (or a `checked` radio in the CSS-only markup).
-- Accordion: the `open` attribute on the expanded `<details>`.
-- Dropdown: `popover` on the menu and `popovertarget` on the trigger, so it
-  opens before hydration.
-- Checkable menu items: an explicit `aria-checked`.
-
-The framework components do this for you. `<Tabs defaultValue="install">`
-renders the matching `aria-selected`/`hidden` during SSR, so the right panel is
-visible in the first paint.
-
-## Enhancing after load
-
-With the auto-loader, run `auto()` once on the client. It scans for
-`data-hl-*` roots, lazy-loads only the enhancers those roots need, and keeps
-watching the document so content swapped in later is enhanced too. It resolves
-to a disposer:
+Pass an element to work on only that part. When you remove it, call `destroy()`:
 
 ```js
-import { auto } from '@hydrateless/auto';
+const island = document.querySelector('#product-tabs');
+const tabs = enhanceTabs(island);
 
-const dispose = await auto(document);
-// later, e.g. when unmounting an app shell:
-dispose();
+tabs.destroy();
 ```
 
-Pass `{ watch: false }` for a one-shot scan without the `MutationObserver`, or
-import the package for its side effect (`import '@hydrateless/auto'`) to run
-`auto(document)` on `DOMContentLoaded` with defaults.
+Calling an enhancer twice on the same element is safe. The second call skips
+anything that's already enhanced.
 
-## Streaming and partial hydration
-
-Because enhancers operate on whatever DOM exists when they run, they compose
-well with streaming SSR and island architectures. Enhance a specific island by
-passing its root element instead of `document`:
-
-```js
-import { enhanceTabs } from '@hydrateless/enhancers/tabs';
-
-const tabs = enhanceTabs(document.querySelector('#tabs-island'));
-tabs.api?.setValue('install');
-// tabs.destroy() when the island unmounts
-```
-
-Enhancers are idempotent: re-running one over a root that is already enhanced
-is a no-op, so calling them again after a streamed chunk lands is safe.
-
-## Framework guides
-
-For framework-specific instructions, see:
-
-- [React](/frameworks/react), including the React Server Components note
-- [Vue](/frameworks/vue)
-- [Svelte](/frameworks/svelte)
-- [Astro](/frameworks/astro)
+If the auto-loader is running, it has already enhanced the whole page. To decide
+for yourself, [turn off its automatic
+start](/guide/data-attributes#turn-off-the-automatic-start).

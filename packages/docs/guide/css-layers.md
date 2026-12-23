@@ -1,40 +1,60 @@
+---
+description: Why your CSS always beats the library's, and how to fit Hydrateless into your own layers.
+---
+
 # CSS Layers
 
-All Hydrateless styles are wrapped in CSS [`@layer`](https://developer.mozilla.org/en-US/docs/Web/CSS/@layer)
-declarations. This gives you a predictable cascade and eliminates specificity
-battles.
+Hydrateless puts all its styles in
+[cascade layers](https://developer.mozilla.org/en-US/docs/Web/CSS/@layer). CSS
+outside a layer always beats CSS inside one, so **your styles win**. You never
+need `!important` or a longer selector.
 
-## The layer order
+```css
+/* Wins, even though the library's selectors are more specific. */
+.hl-button {
+  border-radius: 99px;
+}
+```
 
-Hydrateless declares its layers up front, in this order:
+## The layers
+
+There are four, from weakest to strongest:
 
 ```css
 @layer reset, tokens, theme, components;
 ```
 
-- **reset**: minimal normalization
-- **tokens**: design token variables
-- **theme**: theme wiring (background, color, `color-scheme`)
-- **components**: all component styles
+| Layer        | What's in it                                                           |
+| ------------ | ---------------------------------------------------------------------- |
+| `reset`      | Border-box sizing, no default margins, form controls that inherit type |
+| `tokens`     | The CSS variables and the color scheme                                 |
+| `theme`      | The page's background, text color, and font                            |
+| `components` | Every component                                                        |
 
-## Why it matters
+## Watch out for older resets
 
-Any CSS you write **outside** of a layer automatically beats CSS written
-**inside** a layer, regardless of specificity. That means your overrides win
-without `!important`:
+The same rule works against you if another stylesheet isn't in a layer. A reset
+like this one removes the background from every Hydrateless button:
 
 ```css
-/* This wins over Hydrateless's component styles, even though it's a single
-   class selector, because un-layered styles always beat layered styles. */
-.my-button {
-  background: rebeccapurple;
+button {
+  background: none;
 }
 ```
 
-## Slotting Hydrateless into your own layers
+Put the reset in a layer that comes first, and the components win again:
 
-If your app uses layers, you can place Hydrateless wherever you like in the
-cascade using the `layer()` import syntax:
+```css
+@layer base, reset, tokens, theme, components;
+
+@import './old-reset.css' layer(base);
+@import 'hydrateless';
+```
+
+## Fit it into your own layers
+
+If your app uses layers, import Hydrateless into one of them. Its own layers move
+inside:
 
 ```css
 @layer vendor, app;
@@ -42,13 +62,24 @@ cascade using the `layer()` import syntax:
 @import 'hydrateless' layer(vendor);
 
 @layer app {
-  /* Your styles in the `app` layer beat anything in `vendor`. */
+  .hl-card {
+    border-radius: 0;
+  }
 }
 ```
 
-## Build note
+### With Tailwind CSS
 
-Hydrateless ships `@layer` rules untouched in its compiled CSS. The build is
-configured **not** to flatten or polyfill layers, so the cascade you see in
-development is exactly what ships to production. All modern browsers support
-`@layer`.
+Tailwind CSS 4 uses layers too. Put Hydrateless between its base styles and its
+utilities, so utilities can adjust a component:
+
+```css
+@layer theme, base, hydrateless, components, utilities;
+
+@import 'tailwindcss';
+@import 'hydrateless' layer(hydrateless);
+```
+
+```html
+<button class="hl-button mt-4 rounded-full">Save</button>
+```

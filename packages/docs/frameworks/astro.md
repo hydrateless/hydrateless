@@ -1,119 +1,120 @@
+---
+description: Use Hydrateless in Astro with plain HTML, one script tag, and framework islands where you want them.
+---
+
 # Astro
 
-Astro and Hydrateless share the same philosophy: ship HTML and CSS, send
-JavaScript only where it earns its place. Astro renders static HTML by default,
-and Hydrateless components are static HTML, so there's no hydration to pay
-for. Add a tiny enhancer only on the pages that need interactivity.
-
-There's no dedicated Astro package; you use `hydrateless` and
-`@hydrateless/auto` (or `@hydrateless/enhancers`) directly.
+Astro sends HTML, and Hydrateless components are HTML, so they fit together
+without a special package. Write the markup in your `.astro` files, and load the
+enhancers with one script.
 
 ## Install
 
-```bash
-npm install hydrateless @hydrateless/auto
-```
+<InstallTabs packages="hydrateless @hydrateless/auto" />
 
-## Global setup
+## Set up a layout
 
-Add the CSS and the auto-initializer in a shared layout so every page is styled
-and enhanced. A `<script>` tag in an `.astro` file is processed and bundled by
-Astro, and runs on the client.
+Import the stylesheet and the auto-loader in a layout that every page uses:
 
 ```astro
 ---
 // src/layouts/Base.astro
 import 'hydrateless/hydrateless.css';
+
+const { title } = Astro.props;
 ---
 
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <slot name="head" />
+    <meta name="viewport" content="width=device-width" />
+    <title>{title}</title>
   </head>
   <body>
     <slot />
-
     <script>
-      // Bundled by Astro and shipped to the browser. Scans the page and
-      // lazy-loads only the enhancers the page actually uses.
       import '@hydrateless/auto';
     </script>
   </body>
 </html>
 ```
 
-Now any page using the layout can drop in semantic Hydrateless markup. Render
-the state the browser needs (`aria-selected`, `hidden`, `popover`,
-`popovertarget`, `command`/`commandfor`) so the page works before, and without,
-the enhancers:
+Then use any component in a page. Copy the HTML from the
+[component pages](/components/):
 
 ```astro
 ---
+// src/pages/index.astro
 import Base from '../layouts/Base.astro';
 ---
 
-<Base>
-  <div class="hl-tabs" data-hl-tabs>
-    <div role="tablist">
-      <button role="tab" aria-selected="true" tabindex="0">Overview</button>
-      <button role="tab" aria-selected="false" tabindex="-1">Install</button>
-    </div>
-    <div role="tabpanel">Zero runtime by default.</div>
-    <div role="tabpanel" hidden>npm install hydrateless</div>
-  </div>
-
-  <button class="hl-button" command="show-modal" commandfor="confirm">Open</button>
-  <dialog id="confirm" class="hl-modal" data-hl-modal>
-    <p>Native dialog, no script needed to open it.</p>
-    <button class="hl-button" command="close" commandfor="confirm">Close</button>
+<Base title="Home">
+  <button class="hl-button" command="show-modal" commandfor="welcome">Open</button>
+  <dialog class="hl-modal" id="welcome" data-hl-modal closedby="any">
+    <div class="hl-modal-header">Welcome</div>
+    <div class="hl-modal-body">This opens before any script loads.</div>
   </dialog>
 </Base>
 ```
 
-## Per-page enhancers
+The auto-loader is about 1.5 kB compressed, and it loads an enhancer only when
+the page has a component that uses it.
 
-If you'd rather not ship the auto-initializer everywhere, import individual
-enhancers only on the pages that need them:
+## Load one enhancer
+
+If only one page needs JavaScript, you can skip the auto-loader. Install
+`@hydrateless/enhancers`, and import what that page uses:
 
 ```astro
-<div class="hl-dropdown" data-hl-dropdown>…</div>
+<div class="hl-tabs" data-hl-tabs>…</div>
 
 <script>
-  import { enhanceDropdown } from '@hydrateless/enhancers/dropdown';
-  enhanceDropdown(document);
+  import { enhanceTabs } from '@hydrateless/enhancers/tabs';
+
+  enhanceTabs();
 </script>
 ```
 
-Because each enhancer is a few hundred bytes and Astro scopes the script to the
-page, interactive pages stay lean and static pages ship zero Hydrateless JS.
+## Use view transitions
 
-## Using framework islands
+Astro's client router swaps the page without reloading it. The auto-loader
+notices new components and enhances them, so there's nothing to add. If you call
+enhancers yourself, run them after each navigation:
 
-If you author parts of your site as React, Vue, or Svelte islands, you can use
-the matching Hydrateless binding inside them and let Astro control hydration
-with `client:*` directives:
+```js
+document.addEventListener('astro:page-load', () => enhanceTabs());
+```
+
+## Use framework components
+
+You can use the [React](/frameworks/react), [Vue](/frameworks/vue), or
+[Svelte](/frameworks/svelte) components as islands. Put a component and its parts
+in one file, because parts can't find each other across separate islands:
+
+```tsx
+// src/components/BillingTabs.tsx
+import { Tab, TabList, TabPanel, Tabs } from '@hydrateless/react';
+
+export default function BillingTabs() {
+  return (
+    <Tabs>
+      <TabList aria-label="Billing">
+        <Tab>Monthly</Tab>
+        <Tab>Yearly</Tab>
+      </TabList>
+      <TabPanel>$9 a month</TabPanel>
+      <TabPanel>$90 a year</TabPanel>
+    </Tabs>
+  );
+}
+```
 
 ```astro
 ---
-import { Tabs, TabList, Tab, TabPanel } from '@hydrateless/react';
+import BillingTabs from '../components/BillingTabs';
 ---
 
-<!-- Only this island hydrates; the rest of the page stays static HTML. -->
-<Tabs client:visible>
-  <TabList>
-    <Tab>Overview</Tab>
-    <Tab>Install</Tab>
-  </TabList>
-  <TabPanel>Zero runtime by default.</TabPanel>
-  <TabPanel>npm install hydrateless</TabPanel>
-</Tabs>
+<BillingTabs client:visible />
 ```
 
-See the [React](./react), [Vue](./vue), and [Svelte](./svelte) guides for the
-component APIs.
-
-## CDN alternative
-
-For a content site with no build pipeline for assets, you can also pull
-Hydrateless straight from a CDN. See [CDN Usage](/guide/cdn).
+This needs Astro's integration for the framework, such as `@astrojs/react`.

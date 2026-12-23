@@ -4,12 +4,14 @@ import { defineConfig, type DefaultTheme } from 'vitepress';
 import { syntaxTheme } from './data/syntax-theme';
 import {
   componentToMarkdown,
+  guideTables,
   guideToMarkdown,
   toPlainMarkdown,
   type PageData,
 } from './data/markdown';
 import metricsLoader from './data/metrics.data';
 import optionsLoader from './data/options.data';
+import tokensLoader from './data/tokens.data';
 import { componentsByCategory, getComponent } from './data/registry';
 import { REPO_URL, SITE_DESCRIPTION, SITE_URL } from './data/site';
 
@@ -17,13 +19,17 @@ import { REPO_URL, SITE_DESCRIPTION, SITE_URL } from './data/site';
 const { version } = JSON.parse(
   readFileSync(new URL('../../hydrateless/package.json', import.meta.url), 'utf8'),
 ) as { version: string };
+const fillVersion = (text: string): string =>
+  text.replace(/%VERSION%/g, version).replace(/%MINOR%/g, version.replace(/\.\d+$/, ''));
 
 let pageData: Promise<PageData> | undefined;
 /** Sizes and enhancer options, loaded once for search and the Markdown copies. */
 const loadPageData = (): Promise<PageData> =>
-  (pageData ??= metricsLoader
-    .load()
-    .then((metrics) => ({ metrics, enhancers: optionsLoader.load() })));
+  (pageData ??= metricsLoader.load().then((metrics) => ({
+    metrics,
+    enhancers: optionsLoader.load(),
+    tokens: tokensLoader.load(),
+  })));
 
 /** The component a page documents, if it is a component page. */
 const componentFor = (relativePath: string) => {
@@ -34,27 +40,23 @@ const componentFor = (relativePath: string) => {
 /** Plain text for a meta tag. VitePress doesn't escape double quotes there. */
 const stripCode = (text: string): string => text.replace(/`/g, '').replace(/"/g, "'");
 
-/** A page's own description, or the first sentence or two of its intro. */
-function describe(relativePath: string, srcDir: string, frontmatter: string | undefined): string {
-  if (frontmatter) return stripCode(frontmatter);
+/** A page's one-line summary: a component's own, or the `description` in the frontmatter. */
+function summarize(relativePath: string, srcDir: string): string {
   const component = componentFor(relativePath);
-  if (component) return stripCode(`${component.name}: ${component.summary}`);
-  const intro = readFileSync(join(srcDir, relativePath), 'utf8')
-    .replace(/^---\n[\s\S]*?\n---\n/, '')
-    .split(/\n{2,}/)
-    .find((block) => /^[A-Z`*[]/.test(block.trim()));
-  const text = stripCode(intro ?? '')
-    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
-    .replace(/\*\*/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
-  const sentences = text.match(/[^.!?]+[.!?]+(?:\s|$)/g) ?? [text];
-  let out = '';
-  for (const sentence of sentences) {
-    if (out && out.length + sentence.length > 165) break;
-    out += sentence;
-  }
-  return out.trim() || SITE_DESCRIPTION;
+  if (component) return component.summary;
+  const source = readFileSync(join(srcDir, relativePath), 'utf8');
+  const description = /^description: (.+)$/m.exec(source)?.[1];
+  if (!description) throw new Error(`${relativePath} needs a one-line description.`);
+  return description;
+}
+
+/** The meta description, which says a little more for a component page. */
+function describe(relativePath: string, srcDir: string): string {
+  const component = componentFor(relativePath);
+  const summary = stripCode(summarize(relativePath, srcDir));
+  return component
+    ? `${component.name}: ${summary} Copy live examples for HTML, React, Vue, and Svelte.`
+    : summary;
 }
 
 const canonical = (relativePath: string): string =>
@@ -130,6 +132,10 @@ export default defineConfig({
   markdown: {
     theme: syntaxTheme,
     config(md) {
+      // `%VERSION%` and `%MINOR%` in a guide stand for the current release.
+      md.core.ruler.before('normalize', 'version', (state) => {
+        state.src = fillVersion(state.src);
+      });
       // Keep short identifiers whole: `data-hl-value` shouldn't split at a hyphen.
       const render = md.renderer.rules.code_inline!;
       md.renderer.rules.code_inline = (tokens, index, ...rest) => {
@@ -167,11 +173,8 @@ export default defineConfig({
   ],
 
   transformPageData(pageData, { siteConfig }) {
-    pageData.description = describe(
-      pageData.relativePath,
-      siteConfig.srcDir,
-      pageData.frontmatter.description,
-    );
+    if (pageData.isNotFound) return;
+    pageData.description = describe(pageData.relativePath, siteConfig.srcDir);
   },
 
   transformHead({ pageData, title, description, assets }) {
@@ -213,8 +216,9 @@ export default defineConfig({
       const component = componentFor(page);
       const markdown = component
         ? componentToMarkdown(component, data)
-        : guideToMarkdown(readFileSync(join(srcDir, page), 'utf8'), (name, attributes) =>
-            expandGuideComponent(name, attributes),
+        : guideToMarkdown(
+            fillVersion(readFileSync(join(srcDir, page), 'utf8')),
+            (name, attributes) => expandGuideComponent(name, attributes, data),
           );
       const text = `${toPlainMarkdown(markdown)}\n`;
       documents.set(page, text);
@@ -225,7 +229,7 @@ export default defineConfig({
 
     const entry = (path: string, name: string): string => {
       const page = path.endsWith('/') ? `${path.slice(1)}index.md` : `${path.slice(1)}.md`;
-      return `- [${name}](${SITE_URL}/${page}): ${describe(page, srcDir, undefined)}`;
+      return `- [${name}](${SITE_URL}/${page}): ${summarize(page, srcDir)}`;
     };
     const groups = [...guideSidebar, ...componentSidebar];
     const intro = `# Hydrateless\n\n> ${SITE_DESCRIPTION}\n\nVersion ${version}. Install with \`npm install hydrateless @hydrateless/auto\`, or use \`@hydrateless/react\`, \`@hydrateless/vue\`, or \`@hydrateless/svelte\`.`;
@@ -281,10 +285,13 @@ export default defineConfig({
         // Component pages are rendered by Vue from data, so their Markdown
         // files are nearly empty. Index the text version instead.
         async _render(src, env, md) {
+          const data = await loadPageData();
           const component = componentFor(env.relativePath);
           const markdown = component
-            ? componentToMarkdown(component, await loadPageData(), { snippets: false })
-            : src;
+            ? componentToMarkdown(component, data, { snippets: false })
+            : guideToMarkdown(src, (name, attributes) =>
+                expandGuideComponent(name, attributes, data),
+              );
           const html = md.render(markdown, env);
           return env.frontmatter?.search === false ? '' : html;
         },
@@ -301,11 +308,17 @@ export default defineConfig({
 });
 
 /** What a docs-only component in a guide shows, as Markdown. */
-function expandGuideComponent(name: string, attributes: Record<string, string>): string {
+function expandGuideComponent(
+  name: string,
+  attributes: Record<string, string>,
+  data: PageData,
+): string {
   if (name === 'InstallTabs') {
     const packages = attributes.packages ?? 'hydrateless @hydrateless/auto';
     return `\`\`\`bash\nnpm install ${packages}\n\`\`\``;
   }
+  const expand = guideTables[name];
+  if (expand) return expand(attributes, data);
   if (name === 'ComponentGallery') {
     return componentsByCategory()
       .map(

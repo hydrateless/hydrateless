@@ -1,6 +1,8 @@
 import type { ComponentDoc } from './types';
 import type { Metrics } from './metrics.data';
-import type { OptionsData } from './options.data';
+import type { EnhancerOptions, OptionsData } from './options.data';
+import type { TokenData, TokenRow } from './tokens.data';
+import { allComponents, getComponent } from './registry';
 import { SITE_URL } from './site';
 import { FRAMEWORK_LABELS } from '../shared/framework';
 import { tidy } from '../shared/tidy';
@@ -10,6 +12,7 @@ import { formatBytes } from '../theme/lib/bytes';
 export interface PageData {
   metrics: Metrics;
   enhancers: OptionsData;
+  tokens: TokenData;
 }
 
 type Cell = string | undefined;
@@ -31,6 +34,36 @@ const LANGS = {
   svelte: ['Svelte', 'svelte'],
 } as const;
 
+const optionTable = ({ options }: EnhancerOptions): string =>
+  table(
+    ['Option', 'Type', 'Default', 'Attribute', 'Description'],
+    options.map((o) => [
+      code(o.name),
+      code(o.type),
+      code(o.default),
+      code(o.attribute),
+      o.description,
+    ]),
+  );
+
+const methodTable = ({ api }: EnhancerOptions): string =>
+  table(
+    ['Member', 'Type', 'Description'],
+    api.map((m) => [code(m.name), code(m.type), m.description]),
+  );
+
+const eventTable = (events: NonNullable<ComponentDoc['events']>): string =>
+  table(
+    ['Event', 'Detail', 'Description'],
+    events.map((e) => [code(e.name), code(e.detail), e.description]),
+  );
+
+const keyTable = (keyboard: NonNullable<ComponentDoc['keyboard']>): string =>
+  table(
+    ['Key', 'What it does'],
+    keyboard.map((k) => [k.keys, k.action]),
+  );
+
 /**
  * A component page as Markdown. The rendered page comes from `ComponentDoc.vue`;
  * this is the same content for readers that want text: site search, the
@@ -38,7 +71,7 @@ const LANGS = {
  */
 export function componentToMarkdown(
   doc: ComponentDoc,
-  { metrics, enhancers }: PageData,
+  { metrics, enhancers }: Pick<PageData, 'metrics' | 'enhancers'>,
   { snippets = true } = {},
 ): string {
   const out: string[] = [`# ${doc.name}`, doc.description];
@@ -108,32 +141,14 @@ export function componentToMarkdown(
         'ts',
       ),
       '### Options {#options}',
-      table(
-        ['Option', 'Type', 'Default', 'Attribute', 'Description'],
-        enhancer.options.map((o) => [
-          code(o.name),
-          code(o.type),
-          code(o.default),
-          code(o.attribute),
-          o.description,
-        ]),
-      ),
+      optionTable(enhancer),
       '### Methods {#methods}',
-      table(
-        ['Member', 'Type', 'Description'],
-        enhancer.api.map((m) => [code(m.name), code(m.type), m.description]),
-      ),
+      methodTable(enhancer),
     );
   }
 
   if (doc.events?.length) {
-    out.push(
-      `${enhancer ? '###' : '##'} Events {#events}`,
-      table(
-        ['Event', 'Detail', 'Description'],
-        doc.events.map((e) => [code(e.name), code(e.detail), e.description]),
-      ),
-    );
+    out.push(`${enhancer ? '###' : '##'} Events {#events}`, eventTable(doc.events));
   }
 
   if (doc.tokens?.length) {
@@ -190,3 +205,71 @@ export function guideToMarkdown(
       .trim()
   );
 }
+
+const slug = (title: string): string => title.toLowerCase().replace(/\W+/g, '-');
+
+const tokenTable = (tokens: TokenRow[]): string =>
+  table(
+    ['Variable', 'Default', 'Used for'],
+    tokens.map((t) => [code(t.name), code(t.value), t.description]),
+  );
+
+/** The generated tables a guide can hold, as Markdown, by component name. */
+export const guideTables: Record<
+  string,
+  (attributes: Record<string, string>, data: PageData) => string
+> = {
+  Example({ component, id }) {
+    const demo = getComponent(component)!.demos.find((entry) => entry.id === id)!;
+    const values = Object.fromEntries((demo.knobs ?? []).map((knob) => [knob.id, knob.default]));
+    return fence(tidy(demo.render(values)), 'html');
+  },
+
+  BaselineTable: () =>
+    table(
+      ['Component', 'Works without JavaScript'],
+      allComponents
+        .filter((doc) => doc.enhancer)
+        .map((doc) => [`[${doc.name}](/components/${doc.slug})`, doc.withoutJs]),
+    ),
+
+  KeyboardReference: () =>
+    allComponents
+      .filter((doc) => doc.keyboard?.length)
+      .map((doc) => `### ${doc.name} {#keys-${doc.slug}}\n\n${keyTable(doc.keyboard!)}`)
+      .join('\n\n'),
+
+  EnhancerReference: (_, { enhancers }) =>
+    Object.values(enhancers)
+      .map((enhancer) => {
+        const doc = allComponents.find((component) => component.enhancer?.fn === enhancer.fn);
+        return [
+          `### ${enhancer.fn} {#${enhancer.fn.toLowerCase()}}`,
+          `Finds \`${enhancer.selector}\`.${doc ? ` See [${doc.name}](/components/${doc.slug}).` : ''}`,
+          optionTable(enhancer),
+          methodTable(enhancer),
+          ...(doc?.events ? [eventTable(doc.events)] : []),
+        ].join('\n\n');
+      })
+      .join('\n\n'),
+
+  TokenReference({ part }, { tokens }) {
+    if (part === 'scales') {
+      return tokens.scale
+        .map(
+          (group) =>
+            `### ${group.title} {#scale-${slug(group.title)}}\n\n${tokenTable(group.tokens)}`,
+        )
+        .join('\n\n');
+    }
+    return [
+      ...tokens.semantic.map(
+        (group) => `### ${group.title} {#${slug(group.title)}}\n\n${tokenTable(group.tokens)}`,
+      ),
+      `### Intents {#intents}\n\n${tokenTable(Object.values(tokens.intents).flat())}`,
+      `### Ramps {#ramps}\n\n${Object.keys(tokens.ramps)
+        .map((name) => `- \`--hl-${name}-*\``)
+        .join('\n')}`,
+    ].join('\n\n');
+  },
+};

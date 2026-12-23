@@ -19,6 +19,11 @@ import Demo from './components/Demo.vue';
 import HomePage from './components/HomePage.vue';
 import InstallTabs from './components/InstallTabs.vue';
 import ThemeStudio from './components/ThemeStudio.vue';
+import BaselineTable from './components/BaselineTable.vue';
+import EnhancerReference from './components/EnhancerReference.vue';
+import Example from './components/Example.vue';
+import KeyboardReference from './components/KeyboardReference.vue';
+import TokenReference from './components/TokenReference.vue';
 import Layout from './Layout.vue';
 
 // The docs never call `auto(document)`. Each `<Demo>` enhances only its own
@@ -34,5 +39,10 @@ export default {
     app.component('HomePage', HomePage);
     app.component('InstallTabs', InstallTabs);
     app.component('ThemeStudio', ThemeStudio);
+    app.component('TokenReference', TokenReference);
+    app.component('KeyboardReference', KeyboardReference);
+    app.component('Example', Example);
+    app.component('EnhancerReference', EnhancerReference);
+    app.component('BaselineTable', BaselineTable);
   },
 } satisfies Theme;

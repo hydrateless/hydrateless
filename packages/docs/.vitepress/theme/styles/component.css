@@ -215,6 +215,121 @@
   }
 }
 
+/* ------------------------------------------------------ Generated tables */
+.docs-table-wrap.is-follow-up {
+  margin-block-start: 1.75rem;
+}
+
+.vp-doc .docs-event {
+  margin-block: 1.25rem 0;
+  font-size: 0.9rem;
+}
+
+.vp-doc .docs-intents :is(th[scope='col'], td):not(:first-child) {
+  text-transform: capitalize;
+}
+
+.vp-doc .docs-intents tbody th {
+  font-weight: 400;
+}
+
+.docs-intents tbody th span {
+  display: block;
+}
+
+.vp-doc .docs-intents tr > :first-child {
+  width: 40%;
+}
+
+.vp-doc h3 > code {
+  padding: 0;
+  background: none;
+  font-size: 0.95em;
+  color: inherit;
+}
+
+.docs-chip {
+  display: block;
+  inline-size: min(100%, 3.5rem);
+  block-size: 1.75rem;
+  border-radius: 7px;
+  box-shadow: inset 0 0 0 1px rgb(120 100 130 / 0.3);
+}
+
+.vp-doc :is(.docs-shadows, .docs-ramps) {
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.docs-shadows {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 1.5rem;
+}
+
+.vp-doc .docs-shadows li {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.docs-shadows span {
+  display: block;
+  block-size: 4.5rem;
+  margin-block-end: 0.75rem;
+  border-radius: 12px;
+  background: var(--hl-surface);
+}
+
+.vp-doc .docs-ramps li {
+  display: grid;
+  grid-template-columns: 9rem 1fr;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0.5rem 0;
+  font-size: 0.85rem;
+}
+
+.docs-ramps span {
+  display: flex;
+  overflow: hidden;
+  border-radius: 7px;
+}
+
+.docs-ramps i {
+  flex: 1;
+  block-size: 2rem;
+}
+
+.vp-doc .docs-scale {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  gap: 0 2rem;
+  margin: 0.75rem 0 0;
+  font-size: 0.85rem;
+}
+
+.docs-scale div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 0.45rem;
+  border-block-end: 1px solid var(--vp-c-divider);
+}
+
+.vp-doc .docs-scale code {
+  padding: 0;
+  background: none;
+  white-space: nowrap;
+}
+
+.docs-scale dd {
+  margin: 0;
+  color: var(--vp-c-text-2);
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+
 /* --------------------------------------------------------------- Related */
 .docs-related {
   display: grid;

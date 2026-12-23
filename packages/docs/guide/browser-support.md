@@ -1,70 +1,68 @@
+---
+description: The browsers Hydrateless supports, the platform features it uses, and what happens without them.
+---
+
 # Browser Support
 
-Hydrateless targets the modern Baseline: the current and previous major
-versions of Chrome, Edge, Firefox, and Safari (desktop and iOS). Instead of
-reimplementing overlays, focus trapping, and light dismiss in script, the
-components lean on platform features that are now interoperable, and the
-enhancers fill the few remaining gaps.
+Hydrateless supports the current and previous major versions of Chrome, Edge,
+Firefox, and Safari, on desktop and iOS. It leans on newer browser features
+instead of recreating them in JavaScript, so older browsers get less.
 
-## Platform features by component
+## What it uses
 
-| Feature                                                 | Used by                                                         | Without it                                                                                                                  |
-| ------------------------------------------------------- | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Popover API (`popover`, `popovertarget`)                | Dropdown, menu submenus, popover, tooltip, combobox             | Required. Surfaces render inline (not in the top layer) and don't light-dismiss.                                            |
-| `<dialog>` with `showModal()` and `closedby`            | Modal, drawer, command palette host                             | `<dialog>` is required. Without `closedby`, the enhancer adds backdrop dismissal; the no-JS baseline still supports Escape. |
-| Invoker Commands (`command`/`commandfor`)               | Buttons that open dialogs and popovers with no JS               | Required for declarative invokers. Where missing, call `showModal()` or the enhancer API from your own trigger.             |
-| CSS anchor positioning (`anchor-name`, `position-area`) | Dropdown, menu, popover, tooltip, combobox                      | Progressive. `supportsAnchorPositioning()` is false and a small JS positioner runs (`position: true`).                      |
-| `light-dark()` and `color-scheme`                       | Every color token                                               | Required for automatic dark mode. See [Dark Mode](/guide/dark-mode).                                                        |
-| `@layer`                                                | The whole stylesheet (`reset`, `tokens`, `theme`, `components`) | Required. Layers are shipped natively, not flattened.                                                                       |
-| `@starting-style`                                       | Entry transitions on overlays and toasts                        | Progressive. Surfaces appear without the fade.                                                                              |
-| `:has()`                                                | Checkbox, switch, radio group, segmented control, tabs baseline | Required for the CSS-only selection styling.                                                                                |
-| `:dir()`                                                | Logical mirroring in drawer, slider, switch, disclosure         | Progressive. `[dir="rtl"]` selectors cover the same cases.                                                                  |
-| `field-sizing: content`                                 | Textarea auto-grow                                              | Progressive. The textarea keeps its `rows`.                                                                                 |
-| `MutationObserver`, `IntersectionObserver`              | Live collections, the auto-loader, TOC scroll spy               | Required for enhancement. The CSS baseline is unaffected.                                                                   |
+These features have to be there:
 
-The CSS build runs through `postcss-preset-env` (stage 1) and Autoprefixer, but
-deliberately leaves the features above native rather than polyfilling them, and
-disables the cascade-layers transform so the documented layer order survives.
+| Feature        | Used for                                             | Without it                        |
+| -------------- | ---------------------------------------------------- | --------------------------------- |
+| `@layer`       | Every style                                          | No styles apply                   |
+| `light-dark()` | Most colors                                          | Those colors are missing          |
+| `:has()`       | Checked and selected states, CSS-only tabs           | Selection isn't visible           |
+| `<dialog>`     | Modal, drawer, command palette                       | They don't open                   |
+| Popover API    | Popover, dropdown, menu submenus, enhanced tooltips  | They show inline and don't close  |
+| `:dir()`       | Drawer, switch, and disclosure in right-to-left text | A few details point the wrong way |
 
-## Detection helpers
+These are extras. Without them, the component still works:
 
-`@hydrateless/enhancers` exports the same checks the enhancers use:
+| Feature                | Used for                                  | Without it                                           |
+| ---------------------- | ----------------------------------------- | ---------------------------------------------------- |
+| Invoker Commands       | Opening a dialog from HTML with `command` | Open it with [a line of JavaScript](#dialog-buttons) |
+| CSS anchor positioning | Placing menus, popovers, and tips         | The enhancer measures and places them                |
+| `closedby`             | Closing a dialog with a click outside     | The enhancer does it                                 |
+| `@starting-style`      | Fading overlays in                        | They appear at once                                  |
+| `field-sizing`         | Text areas that grow                      | They keep their height and resize handle             |
 
-```ts
-import { supportsPopover, supportsAnchorPositioning } from '@hydrateless/enhancers';
+The CSS files are compiled for the last two versions of each browser. Layers,
+`light-dark()`, and logical properties ship as written, because a polyfill would
+change how they work.
 
-if (!supportsAnchorPositioning()) {
-  // the JS fallback is positioning floating surfaces
+## Dialog buttons
+
+`command` and `commandfor` let a button open a dialog without a script. If you
+support a browser that lacks them, open the dialog yourself:
+
+```js
+if (!('commandForElement' in HTMLButtonElement.prototype)) {
+  document.addEventListener('click', ({ target }) => {
+    const button = target.closest('[commandfor]');
+    const dialog = document.getElementById(button?.getAttribute('commandfor'));
+    if (button?.getAttribute('command') === 'show-modal') dialog?.showModal();
+    if (button?.getAttribute('command') === 'close') dialog?.close();
+  });
 }
 ```
 
-## What "no JavaScript" means here
+## Without JavaScript
 
-Every component renders and is operable before any script runs, and the CSS
-baselines (tab panels by radio, menu submenus on hover and `:focus-within`,
-combobox list on `:focus-within`, `<details>` accordions, `<dialog>` and
-`popover` invokers) are what a user sees if JavaScript fails, is blocked, or is
-still loading. When an enhancer takes over it marks the root `data-hl-ready`
-and the baseline stands down. The tests in `packages/e2e` run every fixture
-twice, with JavaScript disabled and enabled, in Chromium, Firefox, and WebKit.
+Every component renders without JavaScript, and most keep working. These are the
+ones an enhancer improves:
 
-## Testing matrix
+<BaselineTable />
 
-| Engine   | Playwright project | Notes                                                                     |
-| -------- | ------------------ | ------------------------------------------------------------------------- |
-| Chromium | `chromium`         | Reference engine; anchor positioning and invokers both native.            |
-| Firefox  | `firefox`          | Exercises the JS positioning fallback where anchor positioning is absent. |
-| WebKit   | `webkit`           | Exercises the Popover API and `<dialog>` paths on the Safari engine.      |
+Everything that isn't listed has no enhancer, so it works the same either way.
 
-Tests that depend on a feature an engine hasn't shipped (for example Invoker
-Commands) call `test.skip` with the reason, so a run is never green because a
-path was silently skipped without saying so.
+## How it's tested
 
-## Not supported
-
-- Internet Explorer and legacy Edge (EdgeHTML).
-- Browsers without the Popover API. There is no polyfill path; the CSS renders,
-  but dropdowns, tooltips, and popovers won't behave as overlays.
-- Server environments are supported only in the sense that every enhancer and
-  the auto-loader are safe no-ops without a DOM; see
-  [Server-Side Rendering](/guide/ssr).
+The tests load every component twice in Chromium, Firefox, and WebKit: once with
+JavaScript off, and once with it on. Each page is also checked with
+[axe](https://github.com/dequelabs/axe-core). A test that needs a feature one
+browser lacks is skipped there, with the reason written down.

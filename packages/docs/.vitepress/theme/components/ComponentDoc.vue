@@ -6,6 +6,7 @@ import { data as metrics } from '../../data/metrics.data';
 import { data as enhancers } from '../../data/options.data';
 import { formatBytes } from '../lib/bytes';
 import { renderInline } from '../lib/inline';
+import { optionRows } from '../lib/options';
 import ApiTable from './ApiTable.vue';
 import CodeView from './CodeView.vue';
 import Demo from './Demo.vue';
@@ -22,17 +23,6 @@ const enhancer = computed(() => (doc.value.enhancer ? enhancers[doc.value.enhanc
 const categoryAnchor = computed(() => doc.value.category.toLowerCase().replace(/[^a-z]+/g, '-'));
 const related = computed(() =>
   (doc.value.related ?? []).flatMap((slug) => getComponent(slug) ?? []),
-);
-
-const optionRows = computed(() =>
-  (enhancer.value?.options ?? []).map((option) => ({
-    ...option,
-    value: option.default,
-    // The default has its own column, so the comment needn't repeat it.
-    description:
-      option.description.replace(/\s*Defaults to `[^`]+`\./, '') +
-      (option.attribute ? ` Markup: \`${option.attribute}\`.` : ''),
-  })),
 );
 
 const usage = computed(() => {
@@ -131,7 +121,7 @@ const usage = computed(() => {
       <ApiTable
         label="Enhancer options"
         :columns="['Option', 'Default', 'Description']"
-        :rows="optionRows"
+        :rows="optionRows(enhancer)"
       />
 
       <SectionHeading id="methods" :level="3">Methods</SectionHeading>

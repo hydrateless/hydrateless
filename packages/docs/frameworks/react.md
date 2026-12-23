@@ -1,100 +1,77 @@
+---
+description: Use Hydrateless in React with typed components, controlled state, and server component support.
+---
+
 # React
 
-`@hydrateless/react` wraps every Hydrateless component in an idiomatic React
-component. Components render the same semantic markup as the core CSS, so they
-look right before hydration, and the enhancer that adds keyboard navigation,
-ARIA wiring, and focus management is attached and disposed with the component
-lifecycle (Strict Mode's double-invoke included).
+`@hydrateless/react` has a component for everything in Hydrateless. Each one
+renders the same HTML as the [component pages](/components/) show, so the server
+sends a page that looks right and mostly works before React starts.
 
 ## Install
 
-```bash
-npm install hydrateless @hydrateless/react
-```
+<InstallTabs packages="hydrateless @hydrateless/react" />
 
-Requires React 18 or later. Import the CSS once at your app entry:
+It needs React 18 or later. Import the stylesheet once, where your app starts:
 
 ```js
 import 'hydrateless/hydrateless.css';
 ```
 
-## Components
+You don't need `@hydrateless/auto`. The components bring their own enhancers.
 
-Composable primitives use a **compound API**: a parent plus named parts you
-arrange yourself.
+## Your first component
 
 ```tsx
 import { Tabs, TabList, Tab, TabPanel } from '@hydrateless/react';
 
-export function Example() {
+export function Billing() {
   return (
-    <Tabs defaultValue="overview">
-      <TabList>
-        <Tab value="overview">Overview</Tab>
-        <Tab value="install">Install</Tab>
+    <Tabs defaultValue="monthly">
+      <TabList aria-label="Billing">
+        <Tab value="monthly">Monthly</Tab>
+        <Tab value="yearly">Yearly</Tab>
       </TabList>
-      <TabPanel>Zero runtime by default.</TabPanel>
-      <TabPanel>npm install hydrateless</TabPanel>
+      <TabPanel>$9 a month</TabPanel>
+      <TabPanel>$90 a year</TabPanel>
     </Tabs>
   );
 }
 ```
 
-`Tabs` renders `role="tablist"`, `aria-selected`, `tabindex`, and `hidden`
-during render, so server output is already correct and there's no flash when
-the enhancer attaches.
+Every component page has React code for its examples. Pick **React** once, and
+the whole site remembers.
 
-### Controlled and uncontrolled
+## State
 
-Every stateful component follows the native-input convention:
+Components keep their own state unless you take over, the same as a React input.
 
-- **Uncontrolled**: pass `defaultValue` (or `defaultOpen`, `defaultQuery`) and
-  let the component own its state.
-- **Controlled**: pass `value` + `onValueChange` (or `open` + `onOpenChange`,
-  `query` + `onQueryChange`) and own the state yourself. Programmatic prop
-  updates sync into the enhancer silently without echoing your callback, while
-  user-driven interactions (clicks, keyboard selection, Escape, backdrop click,
-  outside click) always notify you. If your parent ignores or vetoes a change,
-  the DOM reconciles back to your controlled prop.
+- **To set where it starts**, pass `defaultValue` or `defaultOpen`.
+- **To control it**, pass `value` with `onValueChange`, or `open` with
+  `onOpenChange`.
 
 ```tsx
 import { useState } from 'react';
-import { Tabs, TabList, Tab, TabPanel } from '@hydrateless/react';
+import { Button, Modal, ModalBody, ModalFooter, ModalHeader } from '@hydrateless/react';
 
-export function Controlled() {
-  const [tab, setTab] = useState('overview');
-  return (
-    <Tabs value={tab} onValueChange={setTab}>
-      <TabList>
-        <Tab value="overview">Overview</Tab>
-        <Tab value="install">Install</Tab>
-      </TabList>
-      <TabPanel>...</TabPanel>
-      <TabPanel>...</TabPanel>
-    </Tabs>
-  );
-}
-```
-
-```tsx
-import { useState } from 'react';
-import { Modal, ModalHeader, ModalBody, ModalFooter, Button } from '@hydrateless/react';
-
-export function Confirm() {
+export function DeleteProject({ onDelete }: { onDelete: () => void }) {
   const [open, setOpen] = useState(false);
+
   return (
     <>
-      <Button onClick={() => setOpen(true)}>Delete</Button>
+      <Button intent="danger" onClick={() => setOpen(true)}>
+        Delete project
+      </Button>
       <Modal open={open} onOpenChange={setOpen}>
-        <ModalHeader>
-          <h2>Delete project?</h2>
-        </ModalHeader>
-        <ModalBody>This can't be undone.</ModalBody>
+        <ModalHeader>Delete this project?</ModalHeader>
+        <ModalBody>You can't undo this.</ModalBody>
         <ModalFooter>
           <Button variant="ghost" onClick={() => setOpen(false)}>
-            Cancel
+            Keep it
           </Button>
-          <Button intent="danger">Delete</Button>
+          <Button intent="danger" onClick={onDelete}>
+            Delete
+          </Button>
         </ModalFooter>
       </Modal>
     </>
@@ -102,250 +79,146 @@ export function Confirm() {
 }
 ```
 
-Which prop is "the value" per component:
+`onOpenChange` runs when someone closes the dialog with `Esc` or a click outside,
+too. If you ignore the change, the dialog stays the way your state says.
 
-| Component                     | State props                                                                                                    | Extra callbacks                   |
-| ----------------------------- | -------------------------------------------------------------------------------------------------------------- | --------------------------------- |
-| `Tabs`                        | `value` / `defaultValue` / `onValueChange` (string)                                                            |                                   |
-| `Accordion`                   | `value` / `defaultValue` / `onValueChange` (string[]), `allowMultiple`                                         |                                   |
-| `Menu`                        | `value` / `defaultValue` / `onValueChange` (open submenu or null)                                              | `onSelect(value, item, checked?)` |
-| `Dropdown`                    | `open` / `defaultOpen` / `onOpenChange`, `closeOnSelect`, `placement`                                          | `onSelect(value, item, checked?)` |
-| `Modal`, `Drawer`             | `open` / `defaultOpen` / `onOpenChange`, `closeOnBackdrop`; Drawer `side="start" \| "end"`                     |                                   |
-| `Popover`                     | `open` / `defaultOpen` / `onOpenChange`, `placement`, `hover`                                                  |                                   |
-| `Tooltip`                     | `content`, `open` / `onOpenChange`, `placement`, `showDelay`, `hideDelay`                                      |                                   |
-| `Combobox`                    | `value` / `defaultValue` / `onValueChange`, `open` / `defaultOpen` / `onOpenChange`, `filter`, `autoHighlight` |                                   |
-| `Command`                     | `query` / `defaultQuery` / `onQueryChange`, `hotkey`                                                           | `onCommand(value, item)`          |
-| `SegmentedControl`            | `options`, `value` / `defaultValue` / `onValueChange` (defaults to the first option)                           |                                   |
-| `Switch`, `Checkbox`, `Input` | Native: `checked` / `defaultChecked` / `onChange`, `value` / `defaultValue` / `onChange`                       |                                   |
+| Component                                                         | State you can control                         |
+| ----------------------------------------------------------------- | --------------------------------------------- |
+| `Tabs`, `Accordion`, `Menu`, `SegmentedControl`, `RadioGroup`     | `value`, `onValueChange`                      |
+| `Modal`, `Drawer`, `Popover`, `Dropdown`, `Tooltip`, `Disclosure` | `open`, `onOpenChange`                        |
+| `Combobox`                                                        | Both of the above                             |
+| `Command`                                                         | `query`, `onQueryChange`                      |
+| `Pagination`                                                      | `page`, `onPageChange`, and always controlled |
+| `Input`, `Textarea`, `Select`, `Slider`                           | The native `value` and `onChange`             |
+| `Checkbox`, `Switch`                                              | The native `checked` and `onChange`           |
 
-### Dropdown with checkable items
+## Open without waiting for React
 
-`DropdownItem` accepts `role="menuitemcheckbox" | "menuitemradio"` and
-`checked`; `DropdownGroup` wraps a labeled `role="group"`. The trigger renders
-`popovertarget` and the menu renders `popover`, so the menu opens before
-JavaScript loads.
+`ModalTrigger`, `DrawerTrigger`, and `PopoverTrigger` render HTML buttons that the
+browser handles itself. They work as soon as the HTML arrives, and they need no
+state:
 
 ```tsx
-import {
-  Dropdown,
-  DropdownTrigger,
-  DropdownMenu,
-  DropdownGroup,
-  DropdownItem,
-  DropdownSeparator,
-} from '@hydrateless/react';
+import { Modal, ModalBody, ModalHeader, ModalTrigger } from '@hydrateless/react';
 
-<Dropdown onSelect={(value, item, checked) => console.log(value, checked)}>
-  <DropdownTrigger>View</DropdownTrigger>
-  <DropdownMenu>
-    <DropdownGroup label="Show">
-      <DropdownItem value="grid" role="menuitemradio" checked>
-        Grid
-      </DropdownItem>
-      <DropdownItem value="list" role="menuitemradio">
-        List
-      </DropdownItem>
-    </DropdownGroup>
-    <DropdownSeparator />
-    <DropdownItem value="hidden" role="menuitemcheckbox">
-      Show hidden files
-    </DropdownItem>
-    <DropdownItem value="reset" disabled>
-      Reset view
-    </DropdownItem>
-  </DropdownMenu>
-</Dropdown>;
-```
-
-### Pre-hydration overlay triggers
-
-`ModalTrigger`, `DrawerTrigger`, and `PopoverTrigger` render native HTML
-invoker buttons (`command` + `commandfor`, or `popovertarget` +
-`popovertargetaction`), so modals, drawers, and popovers open and close before
-React hydrates and without extra client state:
-
-```tsx
-import { Modal, ModalTrigger, ModalHeader, ModalBody, ModalFooter } from '@hydrateless/react';
-
-export function Confirm() {
+export function Terms() {
   return (
     <>
-      <ModalTrigger target="delete-modal" className="hl-button">
-        Delete
+      <ModalTrigger target="terms" className="hl-button">
+        Read the terms
       </ModalTrigger>
-      <Modal id="delete-modal">
-        <ModalHeader>
-          <h2>Delete project?</h2>
-        </ModalHeader>
-        <ModalBody>This can't be undone.</ModalBody>
-        <ModalFooter>
-          <ModalTrigger
-            target="delete-modal"
-            command="close"
-            className="hl-button"
-            data-hl-variant="ghost"
-          >
-            Cancel
-          </ModalTrigger>
-          <ModalTrigger
-            target="delete-modal"
-            command="close"
-            className="hl-button"
-            data-hl-intent="danger"
-          >
-            Delete
-          </ModalTrigger>
-        </ModalFooter>
+      <Modal id="terms">
+        <ModalHeader>Terms</ModalHeader>
+        <ModalBody>…</ModalBody>
       </Modal>
     </>
   );
 }
 ```
 
-### Available components
+## Forms
 
-| Group        | Components                                                                                                                                                                                                                                                         |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Disclosure   | `Accordion`, `AccordionItem`, `Disclosure`, `Tabs`, `TabList`, `Tab`, `TabPanel`                                                                                                                                                                                   |
-| Overlays     | `Dropdown` (+ `DropdownTrigger`, `DropdownMenu`, `DropdownGroup`, `DropdownItem`, `DropdownSeparator`), `Menu`, `MenuItem`, `MenuSubmenu`, `Modal`, `ModalTrigger`, `Drawer`, `DrawerTrigger` (+ `Header`/`Body`/`Footer`), `Popover`, `PopoverTrigger`, `Tooltip` |
-| Forms        | `Field`, `FieldLabel`, `FieldHelp`, `FieldError`, `Fieldset`, `Input`, `Textarea`, `Select`, `Checkbox`, `Switch`, `Slider`, `RadioGroup`, `Radio`, `SegmentedControl`, `Button`                                                                                   |
-| Combobox     | `Combobox`, `ComboboxInput`, `ComboboxList`, `ComboboxOption`                                                                                                                                                                                                      |
-| Command      | `Command`, `CommandInput`, `CommandList`, `CommandGroup`, `CommandItem`, `CommandEmpty`                                                                                                                                                                            |
-| Feedback     | `Alert`, `Badge`, `Progress`, `Spinner`, `Skeleton`, `ToastRegion`                                                                                                                                                                                                 |
-| Data display | `Card` (+ `CardHeader`, `CardBody`, `CardFooter`, `CardTitle`, `CardDescription`), `Avatar`, `AvatarGroup`, `Kbd`, `Separator`, `Table`                                                                                                                            |
-| Navigation   | `Breadcrumb`, `BreadcrumbItem`, `Pagination`, `Toc`, `SkipLink`                                                                                                                                                                                                    |
-
-Every component forwards `className`, `id`, `ref`, and rest props to its root
-element.
-
-## Forms and `useField`
-
-`Field` provides a shared id so `FieldLabel`, `FieldHelp`, and `FieldError`
-wire `htmlFor` and `aria-describedby` for you. The built-in controls read that
-context automatically, and work without it.
+`Field` connects a label, help text, and an error to the control inside it:
 
 ```tsx
 import { Field, Input } from '@hydrateless/react';
 
-<Field label="Email" description="We never share it." error={errors.email} required>
-  <Input type="email" name="email" />
-</Field>;
-```
-
-For a custom control, `useField()` returns `{ id, describedBy, invalid, required }`
-inside a `Field` and `null` outside one:
-
-```tsx
-import { useField } from '@hydrateless/react';
-
-function ColorPicker(props) {
-  const field = useField();
+export function EmailField({ error }: { error?: string }) {
   return (
-    <input
-      type="color"
-      id={field?.id}
-      aria-describedby={field?.describedBy}
-      aria-invalid={field?.invalid || undefined}
-      required={field?.required}
-      {...props}
-    />
+    <Field label="Email" description="We'll only use it to send receipts." error={error} required>
+      <Input type="email" name="email" />
+    </Field>
   );
 }
 ```
 
-See [Forms](/guide/forms) for validation states and native constraint
-validation.
+[Forms](/guide/forms) covers validation and using your own controls.
 
-## Toasts and `useToast`
+## Toasts
 
-`useToast()` returns `{ show(message, { duration, intent }), dismiss(toast), dismissAll() }`
-and works from any component with no provider. The first `show()` creates a
-polite live region at the end of `<body>`; render `<ToastRegion />` once if you
-want to control where toasts appear.
+Call `useToast()` in any component. There's no provider to set up:
 
 ```tsx
-import { ToastRegion, useToast } from '@hydrateless/react';
+import { Button, useToast } from '@hydrateless/react';
 
-function SaveButton() {
+export function SaveButton() {
   const toast = useToast();
-  return <button onClick={() => toast.show('Saved', { intent: 'success' })}>Save</button>;
-}
-
-export function App() {
-  return (
-    <>
-      <SaveButton />
-      <ToastRegion />
-    </>
-  );
+  return <Button onClick={() => toast.show('Saved', { intent: 'success' })}>Save</Button>;
 }
 ```
 
-`intent` is one of `info`, `success`, `warning`, or `danger`; `danger` toasts
-are announced assertively.
+It adds a region to the page the first time. To choose where toasts appear or how
+long they stay, render one `<ToastRegion>` yourself. See
+[Toast](/components/toast).
 
-## `useEnhancer`
+## Server components
 
-The one low-level escape hatch. Attach any enhancer to your own markup and get
-back a ref to its imperative API:
+In frameworks such as Next.js, components that only render HTML stay on the
+server and add nothing to your JavaScript. Import from `@hydrateless/react` as
+usual, and your bundler sorts them out:
+
+- **Server:** `Alert`, `Badge`, `Breadcrumb`, `Button`, `Card`, `Kbd`, `Progress`,
+  `Separator`, `Skeleton`, `SkipLink`, `Spinner`, `Table`, and the trigger,
+  header, body, and footer parts of overlays.
+- **Client:** everything else. These are marked with `'use client'`, so you can
+  still render them from a server component.
+
+To make sure a file never pulls in client code, import from
+`@hydrateless/react/server`.
+
+## Refs, classes, and other props
+
+Every component takes `className`, `ref`, and any attribute its element accepts.
+They go on the outer element, with a few exceptions that suit forms and menus:
+
+- `Checkbox`, `Switch`, and `Radio` put `className` on the label and everything
+  else on the input.
+- `Select` puts everything on the `<select>`, not on the wrapper around it.
+- `DropdownItem` and `MenuItem` put everything on the button or link, not on the
+  list item.
+
+## Use an enhancer directly
+
+Some enhancers have no props of their own, such as sorting a table. Attach one to
+your own markup with `useEnhancer`:
 
 ```tsx
 import { useRef } from 'react';
-import { useEnhancer } from '@hydrateless/react';
-import { enhanceTabs } from '@hydrateless/enhancers';
+import { Table, useEnhancer } from '@hydrateless/react';
+import { enhanceTable } from '@hydrateless/enhancers/table';
 
-export function MyTabs() {
+export function Scores({ rows }: { rows: { name: string; score: number }[] }) {
   const ref = useRef<HTMLDivElement>(null);
-  const api = useEnhancer(ref, enhanceTabs, {
-    activation: 'automatic',
-    onValueChange: console.log,
+  const table = useEnhancer(ref, enhanceTable, {
+    onValueChange: (sort) => console.log(sort),
   });
-  // api.current?.setValue('install')
+  // table.current?.setValue({ column: 'score', direction: 'descending' });
+
   return (
-    <div ref={ref} className="hl-tabs" data-hl-tabs>
-      {/* your own tablist and tabpanel markup */}
+    <div ref={ref}>
+      <Table data-hl-table>
+        <thead>
+          <tr>
+            <th data-hl-sort="name">Name</th>
+            <th data-hl-sort="score">Score</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.name}>
+              <td>{row.name}</td>
+              <td>{row.score}</td>
+            </tr>
+          ))}
+        </tbody>
+      </Table>
     </div>
   );
 }
 ```
 
-Signature: `useEnhancer(ref, enhancer, options?, deps?)`.
+It takes a ref, the enhancer, its options, and a list of dependencies. Callbacks
+always see the latest render. For any other option that changes, add it to the
+dependencies.
 
-- The instance attaches once on mount and is destroyed on unmount. When `deps`
-  change, options are updated in place via `handle.update()` so open overlays
-  and active state are preserved instead of torn down.
-- Function-valued options (`onValueChange`, `onOpenChange`, and so on) always
-  call the handler from the latest render, so they never need to be in `deps`.
-- List non-function options that should update the enhancer in `deps`.
-
-All shipped components are built on this hook, so custom wrappers behave
-exactly like the built-in ones. See [Composing](/guide/composing#writing-your-own-enhancer)
-for writing an enhancer to attach.
-
-## Server components
-
-`@hydrateless/react` splits static, hook-free primitives from client-enhanced
-components so React Server Components (such as Next.js App Router) never pay
-for a client boundary on static markup:
-
-- `@hydrateless/react/server` exports pure server-safe components with no
-  `'use client'` directive and zero React hooks (`Alert`, `Avatar`,
-  `AvatarGroup`, `Badge`, `Breadcrumb`, `BreadcrumbItem`, `Button`, `Card` and
-  its parts, `Fieldset`, `Kbd`, `ModalTrigger`, `DrawerTrigger`,
-  `PopoverTrigger`, `ModalHeader`/`Body`/`Footer`, `DrawerHeader`/`Body`/
-  `Footer`, `Pagination`, `Progress`, `Separator`, `Skeleton`, `SkipLink`,
-  `Spinner`, and `Table`).
-- `@hydrateless/react/client` carries `'use client'` at the top of the bundle
-  and exports stateful, hook-driven, and enhancer-backed components (`Tabs`,
-  `Modal`, `Drawer`, `Popover`, `Dropdown`, `Menu`, `Tooltip`, `Combobox`,
-  `Command`, `Field`, form inputs, `useEnhancer`, `useField`, `useToast`).
-- The root entry `@hydrateless/react` re-exports both without `'use client'` on
-  the barrel, so bundlers preserve server-only imports for static components
-  while marking interactive ones as client modules automatically.
-
-## TypeScript
-
-Full type definitions ship with the package. Every component's props
-(`TabsProps`, `DropdownItemProps`, `ModalProps`, `TableProps`, and so on) and
-the enhancer API types (`TabsApi`, `ModalApi`, `ToastApi`, `ToastIntent`) are
-exported for reuse.
+Install `@hydrateless/enhancers` if you import from it. See [Write your own enhancer](/guide/composing#write-your-own-enhancer) to make one.

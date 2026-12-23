@@ -1,307 +1,208 @@
+---
+description: Use Hydrateless in Svelte 5 with bindings, snippets, and server rendering.
+---
+
 # Svelte
 
-`@hydrateless/svelte` ships first-class Svelte 5 components for every
-Hydrateless primitive. Components render the same semantic markup as the core
-CSS, so they look right before hydration, and the enhancer that adds keyboard
-navigation, ARIA wiring, and focus management is attached when the root mounts
-and disposed when it's removed.
+`@hydrateless/svelte` has a component for everything in Hydrateless. Each one
+renders the same HTML as the [component pages](/components/) show, so the server
+sends a page that looks right and mostly works before Svelte starts.
 
 ## Install
 
-```bash
-npm install hydrateless @hydrateless/svelte
-```
+<InstallTabs packages="hydrateless @hydrateless/svelte" />
 
-Requires **Svelte 5 or later**. The components are written with runes
-(`$props`, `$state`, `$bindable`) and use
-[attachments](https://svelte.dev/docs/svelte/@attach) to bind enhancers. Import
-the CSS once at your app entry:
+It needs Svelte 5.29 or later. Import the stylesheet once, where your app starts:
 
 ```js
 import 'hydrateless/hydrateless.css';
 ```
 
-## Components
+You don't need `@hydrateless/auto`. The components bring their own enhancers.
 
-Composable primitives use a **compound API**: a parent plus named parts you
-arrange yourself.
+## Your first component
 
 ```svelte
 <script>
   import { Tabs, TabList, Tab, TabPanel } from '@hydrateless/svelte';
 </script>
 
-<Tabs defaultValue="overview">
-  <TabList>
-    <Tab value="overview">Overview</Tab>
-    <Tab value="install">Install</Tab>
+<Tabs defaultValue="monthly">
+  <TabList aria-label="Billing">
+    <Tab value="monthly">Monthly</Tab>
+    <Tab value="yearly">Yearly</Tab>
   </TabList>
-  <TabPanel>Zero runtime by default.</TabPanel>
-  <TabPanel>npm install hydrateless</TabPanel>
+  <TabPanel>$9 a month</TabPanel>
+  <TabPanel>$90 a year</TabPanel>
 </Tabs>
 ```
 
-`Tabs` renders `role="tablist"`, `aria-selected`, `tabindex`, and `hidden` in
-its template, so server output is already correct and there's no flash when
-the enhancer attaches.
+Every component page has Svelte code for its examples. Pick **Svelte** once, and
+the whole site remembers.
 
-### Bindable and uncontrolled state
+## State
 
-Every stateful component works both ways:
+Components keep their own state unless you bind it.
 
-- **Uncontrolled**: pass `defaultValue` (or `defaultOpen`, `defaultQuery`) and
-  let the component own its state.
-- **Controlled**: use `bind:value`, `bind:open`, or `bind:query`. The props are
-  declared with `$bindable()`, and the matching `onValueChange`,
-  `onOpenChange`, or `onQueryChange` callback fires on user-driven changes
-  (clicks, keyboard selection, Escape, backdrop click, outside click).
-  Programmatic updates to your state sync silently without echoing callbacks,
-  and vetoed function bindings reconcile the DOM back to your value.
+- **To set where it starts**, pass `defaultValue` or `defaultOpen`.
+- **To control it**, use `bind:value`, or `bind:open` for anything that opens.
 
 ```svelte
 <script>
-  import { Tabs, TabList, Tab, TabPanel } from '@hydrateless/svelte';
+  import { Button, Modal, ModalBody, ModalFooter, ModalHeader } from '@hydrateless/svelte';
 
-  let tab = $state('overview');
-</script>
-
-<Tabs bind:value={tab}>
-  <TabList>
-    <Tab value="overview">Overview</Tab>
-    <Tab value="install">Install</Tab>
-  </TabList>
-  <TabPanel>...</TabPanel>
-  <TabPanel>...</TabPanel>
-</Tabs>
-```
-
-```svelte
-<script>
-  import { Modal, ModalHeader, ModalBody, ModalFooter, Button } from '@hydrateless/svelte';
-
+  let { onDelete } = $props();
   let open = $state(false);
 </script>
 
-<Button onclick={() => (open = true)}>Delete</Button>
+<Button intent="danger" onclick={() => (open = true)}>Delete project</Button>
 
 <Modal bind:open>
-  <ModalHeader><h2>Delete project?</h2></ModalHeader>
-  <ModalBody>This can't be undone.</ModalBody>
+  <ModalHeader>Delete this project?</ModalHeader>
+  <ModalBody>You can't undo this.</ModalBody>
   <ModalFooter>
-    <Button variant="ghost" onclick={() => (open = false)}>Cancel</Button>
-    <Button intent="danger">Delete</Button>
+    <Button variant="ghost" onclick={() => (open = false)}>Keep it</Button>
+    <Button intent="danger" onclick={onDelete}>Delete</Button>
   </ModalFooter>
 </Modal>
 ```
 
-Which binding and callbacks each component uses:
+`open` also changes when someone closes the dialog with `Esc` or a click outside.
 
-| Component          | Bindable                                                                                                      | Other props and callbacks                                                       |
-| ------------------ | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `Tabs`             | `bind:value` (string), `defaultValue`                                                                         | `onValueChange`, `orientation`, `activation`                                    |
-| `Accordion`        | `bind:value` (string[]), `defaultValue`                                                                       | `onValueChange`, `allowMultiple`                                                |
-| `Disclosure`       | `bind:open`, `defaultOpen`                                                                                    | `onOpenChange`, `title` or the `summary` snippet, `name`                        |
-| `Menu`             | `bind:value` (open submenu or `null`), `defaultValue`                                                         | `onValueChange`, `onSelect(value, item, checked?)`, `orientation`               |
-| `Dropdown`         | `bind:open`, `defaultOpen`                                                                                    | `onOpenChange`, `onSelect(value, item, checked?)`, `closeOnSelect`, `placement` |
-| `Modal`, `Drawer`  | `bind:open`, `defaultOpen`                                                                                    | `onOpenChange`, `closeOnBackdrop`; Drawer `side="start" \| "end"`               |
-| `Popover`          | `bind:open`, `defaultOpen`                                                                                    | `onOpenChange`, `placement`, `hover`                                            |
-| `Tooltip`          | `bind:open`                                                                                                   | `content`, `onOpenChange`, `placement`, `showDelay`, `hideDelay`                |
-| `Combobox`         | `bind:value`, `bind:open`                                                                                     | `onValueChange`, `onOpenChange`, `filter`, `autoHighlight`                      |
-| `Command`          | `bind:query`, `defaultQuery`                                                                                  | `onQueryChange`, `onCommand(value, item)`, `hotkey`                             |
-| `SegmentedControl` | `bind:value` (defaults to the first option)                                                                   | `onValueChange`, `options`, `size`                                              |
-| Form controls      | `bind:value` on `Input`, `Textarea`, `Select`, `Slider`, `RadioGroup`; `bind:checked` on `Checkbox`, `Switch` |                                                                                 |
+| Component                                                         | Bind it with                               |
+| ----------------------------------------------------------------- | ------------------------------------------ |
+| `Tabs`, `Accordion`, `Menu`, `SegmentedControl`, `RadioGroup`     | `bind:value`                               |
+| `Input`, `Textarea`, `Select`, `Slider`                           | `bind:value`                               |
+| `Checkbox`, `Switch`                                              | `bind:checked`                             |
+| `Modal`, `Drawer`, `Popover`, `Dropdown`, `Tooltip`, `Disclosure` | `bind:open`                                |
+| `Combobox`                                                        | `bind:value` and `bind:open`               |
+| `Command`                                                         | `bind:query`                               |
+| `Pagination`                                                      | `page` with `onPageChange`, and no binding |
 
-### Tooltip triggers and SSR
+If you'd rather react to a change than bind to it, use the callback that matches:
+`onValueChange`, `onOpenChange`, or `onQueryChange`.
 
-`Tooltip` hands its `children` snippet the trigger attributes
-(`data-hl-tooltip` and `aria-describedby`). Spread them onto the trigger so the
-server-rendered markup links trigger and tip before any script runs:
+## Open without waiting for Svelte
+
+`ModalTrigger`, `DrawerTrigger`, and `PopoverTrigger` render HTML buttons that the
+browser handles itself. They work as soon as the HTML arrives, and they need no
+state:
 
 ```svelte
-<Tooltip content="Save your changes">
+<script>
+  import { Modal, ModalBody, ModalHeader, ModalTrigger } from '@hydrateless/svelte';
+</script>
+
+<ModalTrigger target="terms" class="hl-button">Read the terms</ModalTrigger>
+<Modal id="terms">
+  <ModalHeader>Terms</ModalHeader>
+  <ModalBody>…</ModalBody>
+</Modal>
+```
+
+## Tooltips
+
+`Tooltip` hands its trigger two attributes that connect it to the tip. Spread them
+on the trigger, so the connection is there in the HTML from the server:
+
+```svelte
+<script>
+  import { Button, Tooltip } from '@hydrateless/svelte';
+</script>
+
+<Tooltip content="The link works for anyone.">
   {#snippet children(trigger)}
-    <Button {...trigger}>Save</Button>
+    <Button {...trigger}>Copy link</Button>
   {/snippet}
 </Tooltip>
 ```
 
-If you render a plain child without the spread, the first element is linked on
-the client instead, which works but leaves the description missing until
-JavaScript runs.
+## Forms
 
-### Dropdown with checkable items
-
-`DropdownItem` accepts `role="menuitemcheckbox" | "menuitemradio"` and
-`checked`; `DropdownGroup` wraps a labeled `role="group"`. The trigger renders
-`popovertarget` and the menu renders `popover`, so the menu opens before
-JavaScript loads.
-
-```svelte
-<script>
-  import {
-    Dropdown,
-    DropdownTrigger,
-    DropdownMenu,
-    DropdownGroup,
-    DropdownItem,
-    DropdownSeparator,
-  } from '@hydrateless/svelte';
-</script>
-
-<Dropdown onSelect={(value, item, checked) => console.log(value, checked)}>
-  <DropdownTrigger>View</DropdownTrigger>
-  <DropdownMenu>
-    <DropdownGroup label="Show">
-      <DropdownItem value="grid" role="menuitemradio" checked>Grid</DropdownItem>
-      <DropdownItem value="list" role="menuitemradio">List</DropdownItem>
-    </DropdownGroup>
-    <DropdownSeparator />
-    <DropdownItem value="hidden" role="menuitemcheckbox">Show hidden files</DropdownItem>
-    <DropdownItem value="reset" disabled>Reset view</DropdownItem>
-  </DropdownMenu>
-</Dropdown>
-```
-
-### Pre-hydration overlay triggers
-
-`ModalTrigger`, `DrawerTrigger`, and `PopoverTrigger` render native HTML
-invoker buttons (`command` + `commandfor`, or `popovertarget` +
-`popovertargetaction`), so modals, drawers, and popovers open and close before
-hydration without reactive open state:
-
-```svelte
-<script>
-  import { Modal, ModalTrigger, ModalHeader, ModalBody, ModalFooter } from '@hydrateless/svelte';
-</script>
-
-<ModalTrigger target="delete-modal" class="hl-button">Delete</ModalTrigger>
-<Modal id="delete-modal">
-  <ModalHeader><h2>Delete project?</h2></ModalHeader>
-  <ModalBody>This can't be undone.</ModalBody>
-  <ModalFooter>
-    <ModalTrigger target="delete-modal" command="close" class="hl-button">Cancel</ModalTrigger>
-  </ModalFooter>
-</Modal>
-```
-
-### Available components
-
-| Group        | Components                                                                                                                                                                                                                                                         |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Disclosure   | `Accordion`, `AccordionItem`, `Disclosure`, `Tabs`, `TabList`, `Tab`, `TabPanel`                                                                                                                                                                                   |
-| Overlays     | `Dropdown` (+ `DropdownTrigger`, `DropdownMenu`, `DropdownGroup`, `DropdownItem`, `DropdownSeparator`), `Menu`, `MenuItem`, `MenuSubmenu`, `Modal`, `ModalTrigger`, `Drawer`, `DrawerTrigger` (+ `Header`/`Body`/`Footer`), `Popover`, `PopoverTrigger`, `Tooltip` |
-| Forms        | `Field`, `FieldLabel`, `FieldHelp`, `FieldError`, `Fieldset`, `Input`, `Textarea`, `Select`, `Checkbox`, `Switch`, `Slider`, `RadioGroup`, `Radio`, `SegmentedControl`, `Button`                                                                                   |
-| Combobox     | `Combobox`, `ComboboxInput`, `ComboboxList`, `ComboboxOption`                                                                                                                                                                                                      |
-| Command      | `Command`, `CommandInput`, `CommandList`, `CommandGroup`, `CommandItem`, `CommandEmpty`                                                                                                                                                                            |
-| Feedback     | `Alert`, `Badge`, `Progress`, `Spinner`, `Skeleton`, `ToastRegion`                                                                                                                                                                                                 |
-| Data display | `Card` (+ `CardHeader`, `CardBody`, `CardFooter`, `CardTitle`, `CardDescription`), `Avatar`, `AvatarGroup`, `Kbd`, `Separator`, `Table`                                                                                                                            |
-| Navigation   | `Breadcrumb`, `BreadcrumbItem`, `Pagination`, `Toc`, `SkipLink`                                                                                                                                                                                                    |
-
-Every component forwards `class`, `id`, and rest attributes to its root
-element. Ids are generated with `$props.id()` so they're stable across server
-and client.
-
-## Forms and `useField`
-
-`Field` provides a shared id so `FieldLabel`, `FieldHelp`, and `FieldError`
-wire `for` and `aria-describedby` for you. Pass `label`, `description`, and
-`error` for the common layout (a non-empty `error` also marks the field
-invalid), or compose the parts as children. The built-in controls read the
-field context automatically, and work without it.
+`Field` connects a label, help text, and an error to the control inside it:
 
 ```svelte
 <script>
   import { Field, Input } from '@hydrateless/svelte';
 
-  let email = $state('');
-  let error = $state('');
+  let { email = $bindable(''), error } = $props();
 </script>
 
-<Field label="Email" description="We never share it." {error} required>
-  <Input type="email" name="email" bind:value={email} />
+<Field label="Email" description="We'll only use it to send receipts." {error} required>
+  <Input bind:value={email} type="email" name="email" />
 </Field>
 ```
 
-For a custom control, `useField()` returns live bindings
-(`{ id, describedBy, invalid, required }`) inside a `Field` and `null` outside
-one. Call it during component initialization, like any context read:
+[Forms](/guide/forms) covers validation and using your own controls.
+
+## Toasts
+
+Call `useToast()` in any component. There's nothing to set up:
 
 ```svelte
 <script>
-  import { useField } from '@hydrateless/svelte';
-
-  const field = useField();
-</script>
-
-<input
-  type="color"
-  id={field?.id}
-  aria-describedby={field?.describedBy}
-  aria-invalid={field?.invalid || undefined}
-  required={field?.required}
-/>
-```
-
-See [Forms](/guide/forms) for validation states and native constraint
-validation.
-
-## Toasts and `useToast`
-
-`useToast()` returns `{ show(message, { duration, intent }), dismiss(toast), dismissAll() }`
-and works anywhere with no setup. The first `show()` creates a polite live
-region at the end of `<body>`; render `<ToastRegion />` once if you want to
-control where toasts appear.
-
-```svelte
-<script>
-  import { ToastRegion, useToast } from '@hydrateless/svelte';
+  import { Button, useToast } from '@hydrateless/svelte';
 
   const toast = useToast();
 </script>
 
-<button onclick={() => toast.show('Saved', { intent: 'success' })}>Save</button>
-<ToastRegion />
+<Button onclick={() => toast.show('Saved', { intent: 'success' })}>Save</Button>
 ```
 
-`intent` is one of `info`, `success`, `warning`, or `danger`; `danger` toasts
-are announced assertively.
+It adds a region to the page the first time. To choose where toasts appear or how
+long they stay, render one `<ToastRegion>` yourself. See
+[Toast](/components/toast).
 
-## `useEnhancer`
+## Classes and attributes
 
-The one low-level escape hatch. It returns an attachment for the element the
-enhancer should treat as its container, plus the live imperative API:
+Classes and attributes go on the outer element, with a few exceptions that suit
+forms and menus:
+
+- `Checkbox`, `Switch`, and `Radio` put `class` on the label and everything else
+  on the input.
+- `Select` puts everything on the `<select>`, not on the wrapper around it.
+- `DropdownItem` and `MenuItem` put everything on the button or link, not on the
+  list item.
+
+## Use an enhancer directly
+
+Some enhancers have no props of their own, such as sorting a table. Attach one to
+your own markup with `useEnhancer`:
 
 ```svelte
-<script lang="ts">
-  import { useEnhancer } from '@hydrateless/svelte';
-  import { enhanceTabs } from '@hydrateless/enhancers';
+<script>
+  import { Table, useEnhancer } from '@hydrateless/svelte';
+  import { enhanceTable } from '@hydrateless/enhancers/table';
 
-  const tabs = useEnhancer(enhanceTabs, () => ({ activation: 'automatic' }));
-  // tabs.api?.setValue('install')
+  let { rows } = $props();
+
+  const table = useEnhancer(enhanceTable, () => ({
+    onValueChange: (sort) => console.log(sort),
+  }));
+  // table.api?.setValue({ column: 'score', direction: 'descending' });
 </script>
 
-<div class="hl-tabs" data-hl-tabs {@attach tabs.attach}>
-  <!-- your own tablist and tabpanel markup -->
+<div {@attach table.attach}>
+  <Table data-hl-table>
+    <thead>
+      <tr>
+        <th data-hl-sort="name">Name</th>
+        <th data-hl-sort="score">Score</th>
+      </tr>
+    </thead>
+    <tbody>
+      {#each rows as row (row.name)}
+        <tr>
+          <td>{row.name}</td>
+          <td>{row.score}</td>
+        </tr>
+      {/each}
+    </tbody>
+  </Table>
 </div>
 ```
 
-Signature: `useEnhancer(enhancer, getOptions?)` returning `{ attach, api }`.
+It takes the enhancer and a function that returns its options. When state you read
+in that function changes, the options update in place.
 
-- The attachment runs the enhancer once when the element mounts and destroys it
-  when the element is removed.
-- Reactive state read inside `getOptions` triggers an in-place `handle.update()`
-  so open overlays and active state stay intact instead of tearing down and
-  re-creating the enhancer. Wrap values that should only seed initial state,
-  such as a bound `value` passed as `defaultValue`, in `untrack`.
-- Options left `undefined` are dropped so the enhancer's own defaults apply.
-
-All shipped components are built on this call, so custom wrappers behave
-exactly like the built-in ones. See [Composing](/guide/composing#writing-your-own-enhancer)
-for writing an enhancer to attach.
-
-## TypeScript
-
-The package ships with full type definitions generated by `svelte-package`.
-Components are typed `.svelte` modules, `useEnhancer` returns
-`UseEnhancer<Api>`, `useField` returns `FieldBindings | null`, and the enhancer
-API types (`TabsApi`, `ModalApi`, `ToastApi`, `ToastIntent`) are re-exported.
+Install `@hydrateless/enhancers` if you import from it. See [Write your own enhancer](/guide/composing#write-your-own-enhancer) to make one.
