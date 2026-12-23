@@ -1,10 +1,11 @@
 ---
 title: Components
+description: Every Hydrateless component, with a live preview, its size, and whether it uses JavaScript.
 aside: false
 ---
 
 # Components
 
-Every Hydrateless component is built on semantic HTML and modern CSS, with JavaScript added only where an interaction genuinely needs it. Browse the catalog below, or jump into the [theme studio](/playground/theme) to see them all respond to your tokens.
+Each one starts as semantic HTML and CSS that works before any JavaScript arrives. Where an interaction needs more, an optional enhancer adds it.
 
 <ComponentGallery />

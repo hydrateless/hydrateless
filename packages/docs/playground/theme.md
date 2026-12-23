@@ -1,10 +1,11 @@
 ---
 title: Theme Studio
+description: Pick a color, corner radius, and type, watch real components follow in light and dark, and copy the CSS.
 aside: false
 ---
 
 # Theme Studio
 
-Hydrateless is themed entirely through CSS variables, so a handful of tokens restyles every component at once. Adjust the controls below and watch real components update live, then copy the generated CSS into your global stylesheet to apply it across your app.
+A handful of CSS variables restyle every component. Pick a color and a shape, watch both color schemes follow, then copy the CSS.
 
 <ThemeStudio />

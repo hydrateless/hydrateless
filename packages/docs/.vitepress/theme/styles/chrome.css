@@ -1,0 +1,317 @@
+/* ------------------------------------------------------------- Navigation */
+.VPNavBarTitle .title {
+  gap: 0.5rem;
+  border-bottom: 0;
+  font-family: var(--docs-display);
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.VPNavBarTitle .logo {
+  height: 26px;
+  margin-right: 0;
+}
+
+.VPNavBar .VPNavBarMenuLink,
+.VPNavBar .VPFlyout .button > .text {
+  font-size: 0.92rem;
+}
+
+.VPNavBarMenuLink.active {
+  text-decoration: underline;
+  text-decoration-color: var(--drop-deep);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+
+.dark .VPNavBarMenuLink.active {
+  text-decoration-color: var(--drop);
+}
+
+.VPNavBar:not(.home) .content-body {
+  backdrop-filter: blur(8px);
+}
+
+/* --------------------------------------------------------------- Sidebar */
+.VPSidebar {
+  border-inline-end: 1px solid var(--vp-c-divider);
+}
+
+.VPSidebar .curtain {
+  background-color: var(--vp-c-bg);
+}
+
+.VPSidebar .group + .group {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.VPSidebarItem.level-0 {
+  padding-bottom: 20px;
+}
+
+.VPSidebarItem.level-0 .text {
+  font-family: var(--docs-display);
+  font-size: 0.98rem;
+}
+
+.VPSidebarItem.level-1 .text {
+  padding: 3px 0;
+  font-weight: 450;
+  font-size: 0.92rem;
+}
+
+.VPSidebarItem.level-1.is-active > .item .link > .text {
+  font-weight: 600;
+}
+
+/* The brand drop marks where you are. */
+.VPSidebarItem.level-1 > .item {
+  position: relative;
+}
+
+.VPSidebarItem.level-1.is-active > .item::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: -17px;
+  inline-size: 9px;
+  block-size: 9px;
+  background: var(--drop-deep);
+  border-radius: 0 50% 50% 50%;
+  transform: translateY(-40%) rotate(45deg);
+}
+
+.dark .VPSidebarItem.level-1.is-active > .item::before {
+  background: var(--drop);
+}
+
+/* --------------------------------------------------------------- Outline */
+.VPDocAsideOutline .content {
+  border-inline-start-color: var(--vp-c-divider);
+}
+
+.VPDocAsideOutline .outline-title {
+  font-family: var(--docs-display);
+  font-size: 0.95rem;
+}
+
+.VPDocAsideOutline .outline-link {
+  line-height: 1.35;
+  padding-block: 5px;
+  font-size: 0.86rem;
+  white-space: normal;
+}
+
+.VPDocAsideOutline .outline-link.active {
+  color: var(--vp-c-brand-1);
+  font-weight: 500;
+}
+
+.VPDocAsideOutline .outline-marker {
+  background-color: var(--drop-deep);
+}
+
+.docs-page-actions {
+  display: grid;
+  gap: 0.15rem;
+  margin-top: 1.25rem;
+  padding-inline-start: 17px;
+  font-size: 0.86rem;
+}
+
+.docs-page-actions a,
+.docs-page-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  inline-size: fit-content;
+  padding-block: 4px;
+  font-weight: 450;
+  color: var(--vp-c-text-2);
+}
+
+.docs-page-actions a:hover,
+.docs-page-actions button:hover {
+  color: var(--vp-c-brand-1);
+}
+
+.docs-page-actions svg {
+  inline-size: 15px;
+  block-size: 15px;
+  flex: none;
+}
+
+/* ---------------------------------------------------------------- Prose */
+.vp-doc {
+  line-height: 1.7;
+}
+
+.vp-doc h1,
+.vp-doc h2,
+.vp-doc h3,
+.vp-doc h4 {
+  font-family: var(--docs-display);
+  font-weight: 700;
+  text-wrap: balance;
+}
+
+.vp-doc h1 {
+  font-size: clamp(2.1rem, 1.7rem + 1.6vw, 2.75rem);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+}
+
+.vp-doc h2 {
+  margin: 3.25rem 0 1rem;
+  padding-top: 0;
+  border-top: 0;
+  font-size: 1.65rem;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.vp-doc h2 .header-anchor {
+  top: 0;
+}
+
+.vp-doc h3 {
+  margin: 2.25rem 0 0.6rem;
+  font-size: 1.22rem;
+  line-height: 1.3;
+  letter-spacing: -0.012em;
+}
+
+.vp-doc h1 + p {
+  font-size: 1.12rem;
+  line-height: 1.65;
+  color: var(--vp-c-text-2);
+}
+
+.vp-doc p,
+.vp-doc li {
+  text-wrap: pretty;
+}
+
+.vp-doc a:not([class]) {
+  font-weight: 500;
+  text-decoration-color: color-mix(in srgb, currentcolor 40%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.vp-doc a:not([class]):hover {
+  text-decoration-color: currentcolor;
+  text-decoration-thickness: 2px;
+}
+
+.vp-doc :not(pre) > code {
+  padding: 0.14em 0.36em;
+  border-radius: 5px;
+  font-size: 0.86em;
+  overflow-wrap: anywhere;
+}
+
+.vp-doc a > code {
+  color: inherit;
+}
+
+/* Tables: rules between rows, nothing around them. */
+.vp-doc table:not([class]) {
+  font-size: 0.92rem;
+}
+
+.vp-doc table:not([class]) tr {
+  background: none;
+  border-top: 1px solid var(--vp-c-divider);
+}
+
+.vp-doc table:not([class]) :is(th, td) {
+  padding: 0.6rem 1rem 0.6rem 0;
+  border: 0;
+  vertical-align: top;
+}
+
+.vp-doc table:not([class]) th {
+  background: none;
+  color: var(--vp-c-text-1);
+  font-weight: 600;
+}
+
+/* Identifiers in the first column read better whole than broken mid-word. */
+.vp-doc table:not([class]) td:first-child code {
+  overflow-wrap: normal;
+}
+
+.vp-doc table:not([class]) thead tr {
+  border-top: 0;
+}
+
+.vp-doc .custom-block {
+  border: 0;
+  border-inline-start: 3px solid var(--block-accent, var(--vp-c-border));
+  border-radius: 0 var(--docs-radius) var(--docs-radius) 0;
+}
+
+.vp-doc .custom-block.tip,
+.vp-doc .custom-block.info {
+  --block-accent: var(--drop-deep);
+
+  background: var(--vp-c-bg-soft);
+  color: var(--vp-c-text-1);
+}
+
+.vp-doc .custom-block.warning {
+  --block-accent: var(--vp-c-warning-3);
+}
+
+.vp-doc .custom-block.danger {
+  --block-accent: var(--vp-c-danger-3);
+}
+
+.vp-doc .custom-block .custom-block-title {
+  font-family: var(--docs-display);
+  font-size: 1rem;
+}
+
+/* ---------------------------------------------------------- Fenced code */
+.vp-doc div[class*='language-'] {
+  border: 1px solid var(--vp-c-divider);
+  border-radius: var(--docs-radius);
+}
+
+@media (max-width: 639px) {
+  .vp-doc div[class*='language-'] {
+    border-inline: 0;
+    border-radius: 0;
+  }
+}
+
+/* ----------------------------------------------------------- Doc footer */
+.VPDocFooter .pager-link {
+  border-radius: var(--docs-radius);
+}
+
+.VPDocFooter .title {
+  font-family: var(--docs-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+/* ---------------------------------------------------------------- Focus */
+:where(a, button, summary, input, select, [tabindex]):focus-visible {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.docs-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

@@ -1,20 +1,20 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
-import { useData } from 'vitepress';
 import type { Disposer } from '@hydrateless/enhancers';
 import type { DemoDef, KnobValues } from '../../data/types';
-import { FRAMEWORK_LANGS, useFramework } from '../../shared/framework';
-import { enhanceDemo } from '../lib/demo-runtime';
+import { FRAMEWORKS, FRAMEWORK_LANGS, useFramework } from '../../shared/framework';
+import { enhanceDemo, hasEnhancer } from '../lib/demo-runtime';
+import { renderInline } from '../lib/inline';
 import Knobs from './Knobs.vue';
 import CodeView from './CodeView.vue';
 import FrameworkSwitcher from './FrameworkSwitcher.vue';
+import Icon from './Icon.vue';
 
 // `demo` drives the rich, data-driven mode (knobs + per-framework code). With
 // no `demo`, the default slot is rendered as the live preview, which lets the
 // guide pages wrap raw markup in the same controllable frame.
 const props = defineProps<{ demo?: DemoDef; layout?: string }>();
 
-const { isDark } = useData();
 const { framework } = useFramework();
 
 const defaults = (): KnobValues => {
@@ -27,7 +27,6 @@ const values = reactive<KnobValues>(defaults());
 const theme = ref<'auto' | 'light' | 'dark'>('auto');
 const dir = ref<'ltr' | 'rtl'>('ltr');
 const jsEnabled = ref(true);
-const showCode = ref(false);
 const revision = ref(0);
 const result = ref('');
 const mounted = ref(false);
@@ -38,15 +37,17 @@ let disposer: Disposer | undefined;
 const layout = computed(() => props.demo?.layout ?? props.layout ?? 'row');
 const previewHtml = computed(() => (props.demo ? props.demo.render({ ...values }) : ''));
 
-const effectiveTheme = computed(() =>
-  theme.value === 'auto' ? (isDark.value ? 'dark' : 'light') : theme.value,
-);
+// CSS-only examples have no enhancer to switch off, so they get no switch.
+const enhanced = computed(() => !props.demo || hasEnhancer(previewHtml.value));
 
-const hasFrameworkCode = computed(() => {
-  const code = props.demo?.code;
-  return Boolean(code && (code.react || code.vue || code.svelte));
-});
-const displayFramework = computed(() => (hasFrameworkCode.value ? framework.value : 'html'));
+// Offer only the languages this example has a snippet for. HTML always works:
+// it falls back to the live markup.
+const languages = computed(() =>
+  FRAMEWORKS.filter((fw) => fw === 'html' || props.demo?.code?.[fw]),
+);
+const displayFramework = computed(() =>
+  languages.value.includes(framework.value) ? framework.value : 'html',
+);
 
 const snippet = computed(() => {
   if (!props.demo) return '';
@@ -100,35 +101,61 @@ function reset() {
   // when the knob values themselves have not changed.
   revision.value += 1;
 }
+const THEMES = ['auto', 'light', 'dark'] as const;
+const THEME_ICONS = { auto: 'auto', light: 'sun', dark: 'moon' } as const;
+const themeName = computed(() => theme.value[0].toUpperCase() + theme.value.slice(1));
+
 function cycleTheme() {
-  theme.value = theme.value === 'auto' ? 'light' : theme.value === 'light' ? 'dark' : 'auto';
-}
-function renderInline(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/`([^`]+)`/g, '<code>$1</code>');
+  theme.value = THEMES[(THEMES.indexOf(theme.value) + 1) % THEMES.length];
 }
 </script>
 
 <template>
   <section class="hl-demo-block" :data-demo-ready="mounted ? '' : undefined">
     <header v-if="demo?.title || demo?.description" class="hl-demo-head">
-      <h3 v-if="demo?.title" :id="`demo-${demo.id}`">{{ demo.title }}</h3>
+      <h3 v-if="demo?.title" :id="`demo-${demo.id}`" tabindex="-1">
+        {{ demo.title }}
+        <a
+          class="header-anchor"
+          :href="`#demo-${demo.id}`"
+          :aria-label="`Permalink to &quot;${demo.title}&quot;`"
+          >&#8203;</a
+        >
+      </h3>
       <p v-if="demo?.description" v-html="renderInline(demo.description)" />
     </header>
 
     <div class="hl-demo-frame">
       <div class="hl-demo-toolbar">
-        <span class="hl-demo-tag">Live</span>
+        <button
+          v-if="enhanced"
+          type="button"
+          class="hl-demo-btn hl-demo-js"
+          :disabled="!mounted"
+          :aria-pressed="!jsEnabled"
+          :title="jsEnabled ? 'Turn the enhancer off' : 'Turn the enhancer on'"
+          @click="jsEnabled = !jsEnabled"
+        >
+          JS: {{ jsEnabled ? 'On' : 'Off' }}
+        </button>
+        <span v-else>No JavaScript</span>
         <span class="hl-demo-spacer" />
-        <button type="button" class="hl-demo-btn" :disabled="!mounted" @click="cycleTheme">
-          Theme: {{ theme === 'auto' ? 'Auto' : theme === 'light' ? 'Light' : 'Dark' }}
+        <button
+          type="button"
+          class="hl-demo-btn"
+          :aria-label="`Theme: ${themeName}`"
+          :title="`Preview theme: ${themeName}`"
+          :data-active="theme === 'auto' ? undefined : ''"
+          :disabled="!mounted"
+          @click="cycleTheme"
+        >
+          <Icon :name="THEME_ICONS[theme]" />
         </button>
         <button
           type="button"
           class="hl-demo-btn"
+          title="Text direction"
+          :data-active="dir === 'rtl' ? '' : undefined"
           :aria-pressed="dir === 'rtl'"
           :disabled="!mounted"
           @click="dir = dir === 'ltr' ? 'rtl' : 'ltr'"
@@ -138,18 +165,18 @@ function renderInline(text: string): string {
         <button
           type="button"
           class="hl-demo-btn"
-          :class="{ off: !jsEnabled }"
+          aria-label="Reset"
+          title="Reset this example"
           :disabled="!mounted"
-          :aria-pressed="!jsEnabled"
-          :title="jsEnabled ? 'Disable JavaScript enhancers' : 'Enable JavaScript enhancers'"
-          @click="jsEnabled = !jsEnabled"
+          @click="reset"
         >
-          JS: {{ jsEnabled ? 'On' : 'Off' }}
+          <Icon name="reset" />
         </button>
-        <button type="button" class="hl-demo-btn" :disabled="!mounted" @click="reset">Reset</button>
       </div>
 
-      <div class="hl-demo-preview" :data-hl-theme="effectiveTheme" :dir="dir">
+      <!-- No attribute in auto mode: the preview inherits the page's scheme,
+           which the server can't know, so nothing flashes on load. -->
+      <div class="hl-demo-preview" :data-hl-theme="theme === 'auto' ? undefined : theme" :dir="dir">
         <div
           v-if="demo"
           :key="`${revision}-${jsEnabled}`"
@@ -160,7 +187,7 @@ function renderInline(text: string): string {
         />
         <div
           v-else
-          :key="`${revision}-${jsEnabled}`"
+          :key="`slot-${revision}-${jsEnabled}`"
           ref="stageEl"
           class="hl-demo-stage"
           :class="`is-${layout}`"
@@ -178,22 +205,12 @@ function renderInline(text: string): string {
         :disabled="!mounted"
         @change="(id, val) => (values[id] = val)"
       />
-    </div>
 
-    <div v-if="demo" class="hl-demo-code">
-      <div class="hl-demo-code-bar">
-        <button
-          type="button"
-          class="hl-demo-btn"
-          :disabled="!mounted"
-          :aria-expanded="showCode"
-          @click="showCode = !showCode"
-        >
-          {{ showCode ? 'Hide code' : 'Show code' }}
-        </button>
-        <FrameworkSwitcher v-if="showCode && hasFrameworkCode" />
-      </div>
-      <CodeView v-if="showCode" :code="snippet" :lang="snippetLang" />
+      <CodeView v-if="demo" :code="snippet" :lang="snippetLang">
+        <template #bar>
+          <FrameworkSwitcher :only="languages" :active="displayFramework" />
+        </template>
+      </CodeView>
     </div>
   </section>
 </template>

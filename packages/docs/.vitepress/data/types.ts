@@ -96,6 +96,14 @@ export interface EventDef {
   description: string;
 }
 
+/** One row of a component's keyboard table. */
+export interface KeyDef {
+  /** Keys as shown, e.g. `Home / End` or `Shift + Tab`. */
+  keys: string;
+  /** What pressing them does. */
+  action: string;
+}
+
 /** A CSS custom property the component reads, for the tokens table. */
 export interface TokenRef {
   name: string;
@@ -137,5 +145,6 @@ export interface ComponentDoc {
   events?: EventDef[];
   tokens?: TokenRef[];
   a11y?: string[];
+  keyboard?: KeyDef[];
   related?: string[];
 }

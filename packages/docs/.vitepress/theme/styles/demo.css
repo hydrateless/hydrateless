@@ -1,0 +1,246 @@
+/* -------------------------------------------------------- Live examples */
+.hl-demo-block {
+  margin: 1rem 0 2.75rem;
+}
+
+.hl-demo-head h3 {
+  margin-block-start: 0;
+}
+
+.hl-demo-head p {
+  margin: 0 0 0.9rem;
+  color: var(--vp-c-text-2);
+}
+
+.hl-demo-frame {
+  border: 1px solid var(--vp-c-border);
+  border-radius: var(--docs-radius-lg);
+  background: var(--vp-c-bg);
+}
+
+.hl-demo-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  min-block-size: 2.9rem;
+  padding: 0.35rem 0.5rem 0.35rem 0.9rem;
+  border-bottom: 1px solid var(--vp-c-divider);
+  font-size: 0.84rem;
+  color: var(--vp-c-text-2);
+}
+
+.hl-demo-spacer {
+  flex: 1;
+}
+
+.hl-demo-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-block-size: 2rem;
+  min-inline-size: 2rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 7px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--vp-c-text-2);
+  white-space: nowrap;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+
+.hl-demo-btn:hover:not(:disabled) {
+  background: var(--vp-c-default-soft);
+  color: var(--vp-c-text-1);
+}
+
+.hl-demo-btn:disabled {
+  cursor: default;
+}
+
+.hl-demo-btn[data-active] {
+  color: var(--vp-c-brand-1);
+  background: var(--vp-c-brand-soft);
+}
+
+.hl-demo-btn svg {
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+/* The JavaScript switch is the point of the site, so it reads as a control. */
+.hl-demo-js {
+  gap: 0.55rem;
+  margin-inline-start: -0.55rem;
+}
+
+.hl-demo-js::before {
+  content: '';
+  inline-size: 1.85rem;
+  block-size: 1.05rem;
+  border-radius: 99px;
+  background:
+    radial-gradient(circle at calc(100% - 0.525rem) 50%, #fff 0.34rem, transparent 0.37rem),
+    var(--plum-600);
+  transition: background-color 0.15s;
+}
+
+.hl-demo-js[aria-pressed='true']::before {
+  background:
+    radial-gradient(circle at 0.525rem 50%, #fff 0.34rem, transparent 0.37rem), var(--vp-c-text-3);
+}
+
+.hl-demo-preview {
+  padding: 2.5rem 1.75rem;
+  background: var(--hl-bg);
+  color: var(--hl-fg);
+  font-family: var(--hl-font-sans);
+  font-size: var(--hl-text-base);
+  line-height: var(--hl-leading-normal);
+}
+
+.hl-demo-stage {
+  position: relative;
+  display: flex;
+  gap: 0.75rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.hl-demo-stage.is-row {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.hl-demo-stage.is-column {
+  flex-direction: column;
+  align-items: stretch;
+  max-width: 24rem;
+  margin: 0 auto;
+}
+
+.hl-demo-stage.is-center {
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+}
+
+.hl-demo-stage.is-fill {
+  display: block;
+}
+
+/* Isolate live Hydrateless markup from VitePress's unlayered content styles.
+   The library ships entirely inside @layer, so any unlayered host rule (such
+   as `button { background: transparent }`) would beat it. `revert-layer` drops
+   the host's contribution, exactly as if the host had layered its own reset. */
+.hl-demo-frame .hl-demo-preview .hl-demo-stage *,
+.docs-live.docs-live.docs-live * {
+  all: revert-layer;
+}
+
+.docs-live {
+  font-family: var(--hl-font-sans);
+  font-size: var(--hl-text-base);
+  line-height: var(--hl-leading-normal);
+  color: var(--hl-fg);
+}
+
+.hl-demo-result {
+  margin: 0;
+  padding: 0.6rem 0.9rem;
+  border-top: 1px solid var(--vp-c-divider);
+  font-size: 0.86rem;
+  color: var(--vp-c-text-1);
+  overflow-wrap: anywhere;
+}
+
+/* ---------------------------------------------------------------- Knobs */
+.hl-knobs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.4rem;
+  padding: 0.8rem 0.9rem;
+  border-top: 1px solid var(--vp-c-divider);
+}
+
+.hl-knob {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 0.84rem;
+  color: var(--vp-c-text-2);
+}
+
+.hl-knob-label {
+  font-weight: 500;
+}
+
+.hl-knob-select,
+.hl-knob-input {
+  min-width: 0;
+  max-width: 100%;
+  min-block-size: 2rem;
+  padding: 0.2rem 0.55rem;
+  border: 1px solid var(--vp-c-border);
+  border-radius: 7px;
+  background-color: var(--vp-c-bg);
+  color: var(--vp-c-text-1);
+  font-size: 0.84rem;
+}
+
+.hl-knob-select {
+  appearance: none;
+  padding-inline-end: 1.6rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%239d68af' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 4.5 3 3 3-3'/%3E%3C/svg%3E");
+  background-position: right 0.5rem center;
+  background-repeat: no-repeat;
+  background-size: 12px;
+}
+
+.hl-knob-input {
+  inline-size: 11rem;
+}
+
+.hl-knob-check,
+.hl-knob input[type='range'] {
+  accent-color: var(--plum-600);
+}
+
+.hl-knob-check {
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+
+.dark :is(.hl-knob-check, .hl-knob input[type='range']) {
+  accent-color: var(--plum-400);
+}
+
+.hl-knob-range {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.hl-knob-range output {
+  min-width: 3ch;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The source sits in the same card as the preview it produced. */
+.hl-demo-frame > .docs-code {
+  margin: 0;
+  border-width: 1px 0 0;
+  border-radius: 0 0 calc(var(--docs-radius-lg) - 1px) calc(var(--docs-radius-lg) - 1px);
+}
+
+@media (max-width: 640px) {
+  .hl-demo-preview {
+    padding: 1.75rem 1rem;
+  }
+}

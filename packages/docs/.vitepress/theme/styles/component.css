@@ -1,0 +1,186 @@
+/* ------------------------------------------------------ Component header */
+.docs-cmp-crumb {
+  margin: 0 0 0.35rem;
+  font-size: 0.92rem;
+  color: var(--vp-c-text-2);
+}
+
+.docs-cmp-crumb a {
+  font-weight: 500;
+}
+
+.vp-doc .docs-cmp-lead {
+  margin: 0.8rem 0 0;
+  font-size: 1.12rem;
+  line-height: 1.65;
+  color: var(--vp-c-text-2);
+}
+
+.docs-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: 1rem 1.5rem;
+  margin: 1.75rem 0 0;
+  padding: 1rem 0;
+  border-block: 1px solid var(--vp-c-divider);
+}
+
+.docs-facts dt {
+  font-size: 0.82rem;
+  color: var(--vp-c-text-3);
+}
+
+.docs-facts dd {
+  margin: 0.1rem 0 0;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.docs-facts dd small {
+  display: block;
+  font-size: 0.84rem;
+  font-weight: 400;
+  color: var(--vp-c-text-2);
+}
+
+/* ------------------------------------------------------------ API tables */
+.docs-table-wrap {
+  margin: 1rem 0 0;
+  overflow-x: auto;
+}
+
+.vp-doc .docs-table {
+  display: table;
+  width: 100%;
+  min-width: 34rem;
+  margin: 0;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.vp-doc .docs-table tr {
+  background: none;
+  border-top: 1px solid var(--vp-c-divider);
+}
+
+.vp-doc .docs-table thead tr {
+  border-top: 0;
+}
+
+.vp-doc .docs-table :is(th, td) {
+  padding: 0.65rem 1rem 0.65rem 0;
+  border: 0;
+  text-align: start;
+  vertical-align: top;
+  overflow-wrap: break-word;
+}
+
+.vp-doc .docs-table :is(th, td):last-child {
+  padding-inline-end: 0;
+}
+
+.vp-doc .docs-table th {
+  background: none;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--vp-c-text-2);
+}
+
+.docs-table .docs-name {
+  font-weight: 500;
+}
+
+.docs-table .docs-type,
+.docs-table .docs-name code,
+.docs-table .docs-default code {
+  padding: 0;
+  background: none;
+}
+
+.docs-table .docs-type {
+  display: block;
+  margin-block-start: 0.15rem;
+  font-family: var(--vp-font-family-mono);
+  font-size: 0.8rem;
+  color: var(--vp-c-text-2);
+}
+
+.docs-muted {
+  color: var(--vp-c-text-3);
+}
+
+.vp-doc .docs-table .docs-swatch {
+  display: inline-block;
+  inline-size: 0.95rem;
+  block-size: 0.95rem;
+  margin-inline-end: 0.45rem;
+  border-radius: 4px;
+  vertical-align: -0.14em;
+  box-shadow: inset 0 0 0 1px rgb(120 100 130 / 0.45);
+}
+
+.docs-key {
+  display: inline-block;
+  min-inline-size: 1.7em;
+  padding: 0.05rem 0.4rem;
+  border: 1px solid var(--vp-c-border);
+  border-block-end-width: 2px;
+  border-radius: 5px;
+  background: var(--vp-c-bg);
+  font-family: var(--vp-font-family-base);
+  font-size: 0.8rem;
+  font-weight: 500;
+  line-height: 1.5;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.vp-doc .docs-table.is-keys td:first-child {
+  line-height: 1.95;
+}
+
+/* --------------------------------------------------------------- Related */
+.docs-related {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.vp-doc a.docs-related-card {
+  display: block;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: var(--docs-radius);
+  color: var(--vp-c-text-2);
+  font-size: 0.9rem;
+  font-weight: 400;
+  line-height: 1.5;
+  text-decoration: none;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s;
+}
+
+.vp-doc a.docs-related-card:hover {
+  border-color: var(--vp-c-brand-1);
+  background: var(--vp-c-bg-alt);
+}
+
+.docs-related-card strong {
+  display: block;
+  font-family: var(--docs-display);
+  font-size: 1.05rem;
+  color: var(--vp-c-text-1);
+}
+
+/* --------------------------------------------------------------- Install */
+.docs-install {
+  margin: 1rem 0;
+}
+
+.docs-install pre {
+  max-block-size: none;
+}
