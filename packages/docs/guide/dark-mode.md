@@ -100,7 +100,30 @@ A few colors look right in both schemes and have one value, such as
 
 When someone turns on a high-contrast mode in Windows, their chosen colors
 replace the theme. Hydrateless switches its variables to match and keeps borders
-and selected states visible. You don't need to do anything.
+and selected states visible.
+
+One thing needs your help for now. In version %VERSION%, the labels of primary
+buttons and badges, and of selected tabs, options, and page numbers,
+[disappear in this mode](https://github.com/hydrateless/hydrateless/issues/64).
+Until that's fixed, add this to your stylesheet:
+
+```css
+@media (forced-colors: active) {
+  :root {
+    --hl-primary-subtle: Canvas;
+    --hl-primary-subtle-fg: CanvasText;
+  }
+
+  .hl-button[data-hl-intent='primary']:not(:disabled, [aria-disabled='true']),
+  .hl-badge[data-hl-intent='primary'],
+  :is(.hl-tabs, .hl-combobox, .hl-command) [aria-selected='true'],
+  .hl-tab:has(input:checked),
+  .hl-segmented-item:has(input:checked),
+  .hl-pagination-item[aria-current='page'] {
+    forced-color-adjust: none;
+  }
+}
+```
 
 ## Test it
 

@@ -103,6 +103,9 @@ const href = (link: string): string => (link.startsWith('/') ? withBase(link) : 
             to open a dialog and close a menu. The enhancers add what it doesn't.
           </p>
         </div>
+        <p class="docs-no-js">
+          It's off already. What you see below is the HTML and CSS on their own.
+        </p>
         <HomeBench />
       </section>
 

@@ -1,0 +1,97 @@
+/* ------------------------------------------------------- JavaScript is off */
+.docs-no-js {
+  display: none;
+}
+
+@media (scripting: none) {
+  .docs-no-js {
+    display: block;
+  }
+
+  /* Controls that only a script can answer. */
+  .docs-copy,
+  .hl-demo-toolbar,
+  .hl-knobs,
+  .docs-page-actions button,
+  .docs-gallery-filter,
+  .docs-bench-switch,
+  .docs-home-inks button,
+  .docs-studio-controls,
+  .docs-tabs button:not([aria-pressed='true']),
+  .VPNavBarSearch,
+  .VPSwitchAppearance {
+    display: none !important;
+  }
+
+  /* The preview is now the top of its frame. */
+  .hl-demo-preview {
+    border-start-start-radius: inherit;
+    border-start-end-radius: inherit;
+  }
+
+  .docs-studio {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ----------------------------------------------------------- High contrast */
+@media (forced-colors: active) {
+  /* Decoration that would sit behind text. */
+  .docs-art {
+    display: none !important;
+  }
+
+  .docs-cta {
+    border: 1px solid LinkText;
+  }
+
+  /* Swatches show a color, so keep it. */
+  .docs-chip,
+  .docs-table .docs-swatch,
+  .docs-ramps i,
+  .docs-shadows span,
+  .docs-studio-presets i,
+  .docs-home-inks i {
+    forced-color-adjust: none;
+  }
+
+  /* Fills and shadows are gone, so say which one is pressed another way. */
+  :is(.docs-studio-presets, .docs-home-inks) button[aria-pressed='true'],
+  .hl-demo-btn[data-active] {
+    border: 2px solid Highlight;
+  }
+
+  .docs-tabs button[aria-pressed='true']::after {
+    background: Highlight;
+  }
+
+  .docs-sizes-bar {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+
+  :is(.docs-bench-switch, .hl-demo-js)::before {
+    --knob: calc(100% - 0.6em);
+
+    forced-color-adjust: none;
+    border: 1px solid ButtonText;
+    background: radial-gradient(circle at var(--knob) 50%, ButtonText 0.35em, transparent 0.4em)
+      ButtonFace;
+  }
+
+  :is(.docs-bench-switch[aria-checked='false'], .hl-demo-js[aria-pressed='true'])::before {
+    --knob: 0.6em;
+  }
+
+  /* VitePress draws its icons as masked backgrounds. */
+  .VPNav [class*='vpi-'],
+  .VPLocalNav [class*='vpi-'],
+  .VPSwitch .check {
+    forced-color-adjust: none;
+    background-color: ButtonText;
+  }
+
+  .VPSwitch .check [class*='vpi-'] {
+    background-color: ButtonFace;
+  }
+}

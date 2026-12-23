@@ -113,7 +113,12 @@ test('native previews remain usable with all page JavaScript disabled', async ({
   browser,
   baseURL,
 }) => {
-  const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
+  // Focusing scrolls smoothly otherwise, which moves the boxes measured below.
+  const context = await browser.newContext({
+    javaScriptEnabled: false,
+    baseURL,
+    reducedMotion: 'reduce',
+  });
   const page = await context.newPage();
   for (const component of allComponents) {
     await page.goto(`/components/${component.slug}`);
@@ -421,4 +426,44 @@ test('theme studio keeps generated text readable and focus colors in sync', asyn
   expect(ring).not.toBe('rgb(59, 130, 246)');
   await light.getByRole('switch').focus();
   await expect(light.getByRole('switch')).toHaveCSS('outline-color', ring);
+});
+
+test('without JavaScript, the homepage stays readable and hides dead controls', async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await browser.newContext({
+    javaScriptEnabled: false,
+    baseURL,
+    colorScheme: 'light',
+  });
+  const page = await context.newPage();
+  await page.goto('/');
+  // Dark text on a solid bar: nothing marks the bar as sitting over the hero.
+  await expect(page.locator('.VPNavBar')).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(page.locator('.VPNavBarTitle .title')).not.toHaveCSS('color', 'rgb(255, 255, 255)');
+  await expect(page.locator('.docs-bench-switch')).toBeHidden();
+  await expect(page.getByText("It's off already.")).toBeVisible();
+
+  await page.goto('/components/tabs');
+  await expect(page.locator('.hl-demo-toolbar').first()).toBeHidden();
+  await expect(page.locator('.docs-copy').first()).toBeHidden();
+
+  await page.goto('/playground/theme');
+  await expect(page.getByText('The studio needs JavaScript.')).toBeVisible();
+  await context.close();
+});
+
+test('high contrast keeps the studio swatches and marks the chosen one', async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await browser.newContext({ forcedColors: 'active', baseURL });
+  const page = await context.newPage();
+  await page.goto('/playground/theme');
+  const forest = page.getByRole('button', { name: 'Forest' });
+  await forest.click();
+  await expect(forest.locator('i')).toHaveCSS('forced-color-adjust', 'none');
+  await expect(forest).toHaveCSS('border-top-width', '2px');
+  await context.close();
 });

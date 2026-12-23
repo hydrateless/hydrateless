@@ -12,6 +12,7 @@ import './styles/component.css';
 import './styles/gallery.css';
 import './styles/studio.css';
 import './styles/home.css';
+import './styles/modes.css';
 
 import ComponentDoc from './components/ComponentDoc.vue';
 import ComponentGallery from './components/ComponentGallery.vue';

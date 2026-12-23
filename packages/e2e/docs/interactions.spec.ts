@@ -322,10 +322,12 @@ test('theme studio restyles both previews, exports the CSS, and restores a share
   }
   await expect(studio.locator('.docs-code code')).toContainText('--hl-brand-600:');
 
-  const primary = await light
-    .getByRole('button', { name: 'Save', exact: true })
-    .evaluate((el) => getComputedStyle(el).backgroundColor);
-  expect(primary).not.toBe('rgb(36, 99, 235)');
+  // The button fades to its new color, so wait for the exact one: #1f7a4d.
+  const primary = 'rgb(31, 122, 77)';
+  await expect(light.getByRole('button', { name: 'Save', exact: true })).toHaveCSS(
+    'background-color',
+    primary,
+  );
 
   await page.evaluate(() => {
     Object.defineProperty(navigator, 'clipboard', {

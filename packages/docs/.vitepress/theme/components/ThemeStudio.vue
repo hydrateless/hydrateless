@@ -91,6 +91,10 @@ onMounted(() => {
 </script>
 
 <template>
+  <p class="docs-no-js">
+    The studio needs JavaScript. The <a href="/guide/theming">theming guide</a> lists every variable
+    you can set by hand.
+  </p>
   <div class="docs-studio" :data-studio-ready="mounted ? '' : undefined">
     <form class="docs-studio-controls" aria-label="Theme settings" @submit.prevent>
       <fieldset class="docs-studio-presets">

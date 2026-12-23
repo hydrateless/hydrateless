@@ -158,10 +158,8 @@
   color: #fff;
 }
 
-/* While the bar sits over the hero, it borrows the hero's colors. The second
-   selector covers the server-rendered bar, before VitePress marks it `home`. */
-.Layout:has(.docs-home) .VPNavBar.home.top,
-.Layout:has(.docs-home) .VPNavBar:not(.home) {
+/* While the bar sits over the hero, it borrows the hero's colors. */
+.Layout:has(.docs-home) .VPNavBar.home.top {
   --vp-c-text-1: #fff;
   --vp-c-text-2: var(--plum-200);
   --vp-c-brand-1: var(--drop);
@@ -172,9 +170,28 @@
   background-color: transparent;
 }
 
-.Layout:has(.docs-home) .VPNavBar.home.top .divider-line,
-.Layout:has(.docs-home) .VPNavBar:not(.home) .divider-line {
+.Layout:has(.docs-home) .VPNavBar.home.top .divider-line {
   background-color: transparent;
+}
+
+/* The same for the server-rendered bar, before VitePress marks it `home`. With
+   JavaScript off that never happens, so there it stays a solid bar. The extra
+   classes outrank VitePress's own background. */
+@media (scripting: enabled) {
+  .Layout:has(.docs-home) .VPNav .VPNavBar[class='VPNavBar'] {
+    --vp-c-text-1: #fff;
+    --vp-c-text-2: var(--plum-200);
+    --vp-c-brand-1: var(--drop);
+    --vp-c-divider: rgb(255 255 255 / 0.22);
+    --vp-c-bg-alt: rgb(20 9 24 / 0.35);
+    --vp-c-border: rgb(255 255 255 / 0.35);
+
+    background-color: transparent;
+  }
+
+  .Layout:has(.docs-home) .VPNav .VPNavBar[class='VPNavBar'] .divider-line {
+    background-color: transparent;
+  }
 }
 
 /* ------------------------------------------------------------- Sections */
