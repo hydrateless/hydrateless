@@ -41,21 +41,18 @@ test('framework preference persists across navigation without leaking controls o
   });
   await page.goto('/components/button');
   const first = page.locator('.hl-demo-block').first();
-  await first.getByRole('button', { name: 'Show code' }).click();
   await first
     .getByRole('group', { name: 'Code language' })
     .getByRole('button', { name: 'Svelte', exact: true })
     .click();
   await first.getByLabel('Disabled', { exact: true }).check();
-  await page.locator('.hl-related-card').filter({ hasText: 'Badge' }).click();
+  await page.locator('.docs-related-card').filter({ hasText: 'Badge' }).click();
   await expect(page.locator('.hl-cmp h1')).toHaveText('Badge');
   await expect(page.locator('.hl-knobs').getByLabel('Label', { exact: true })).toHaveValue(
     'Active',
   );
-  await first.getByRole('button', { name: 'Show code' }).click();
-  await expect(first.locator('.hl-code code')).toContainText("from '@hydrateless/svelte'");
+  await expect(first.locator('.docs-code code')).toContainText("from '@hydrateless/svelte'");
   await page.reload();
-  await first.getByRole('button', { name: 'Show code' }).click();
   await expect(first.getByRole('button', { name: 'Svelte', exact: true })).toHaveAttribute(
     'aria-pressed',
     'true',
@@ -76,11 +73,10 @@ test('copy buttons copy the displayed source and report clipboard errors', async
   });
   await page.goto('/components/button');
   const demo = page.locator('.hl-demo-block').first();
-  await demo.getByRole('button', { name: 'Show code' }).click();
   await demo.getByRole('button', { name: 'Copy code', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute(
     'data-copied',
-    (await demo.locator('.hl-code code').textContent())!,
+    (await demo.locator('.docs-code code').textContent())!,
   );
   await expect(demo.getByRole('status')).toHaveText('Code copied.');
   await demo.getByLabel('Label', { exact: true }).fill('Changed');
@@ -97,7 +93,7 @@ test('copy buttons copy the displayed source and report clipboard errors', async
   await demo.getByRole('button', { name: 'Copy code', exact: true }).click();
   await expect(demo.getByRole('status')).toContainText('Clipboard unavailable');
   await page.goto('/guide/getting-started');
-  const install = page.locator('.hl-install').first();
+  const install = page.locator('.docs-install').first();
   for (const [manager, command] of [
     ['npm', 'npm install'],
     ['pnpm', 'pnpm add'],
@@ -151,33 +147,125 @@ test('native previews remain usable with all page JavaScript disabled', async ({
   const skip = page.locator('.hl-demo-stage a');
   await skip.focus();
   await skip.press('Enter');
-  await expect(page.locator('#skip-demo-content')).toBeFocused();
+  await expect(page.locator('#main-content')).toBeFocused();
   await context.close();
 });
 
-test('homepage and guide slot demos reset, preserve the selected panel, and pass accessibility checks', async ({
+test('the homepage switch swaps in plain HTML and back, and both states pass accessibility checks', async ({
   page,
 }) => {
-  for (const path of ['/', '/guide/getting-started']) {
-    await page.goto(path);
-    const demo = page.locator('.hl-demo-block').filter({ has: page.locator('[data-hl-tabs]') });
-    await expect(demo).toHaveAttribute('data-demo-ready', '');
-    const stage = demo.locator('.hl-demo-stage');
-    await stage.getByRole('tab').nth(1).click();
-    await expect(stage.getByRole('tab').nth(1)).toHaveAttribute('aria-selected', 'true');
-    await demo.getByRole('button', { name: 'Reset', exact: true }).click();
-    await expect(stage.getByRole('tab').first()).toHaveAttribute('aria-selected', 'true');
-    await demo.getByRole('button', { name: 'JS: On', exact: true }).click();
-    await expect(stage.getByRole('tabpanel')).toHaveCount(1);
+  await page.goto('/');
+  const bench = page.locator('.docs-bench');
+  await expect(bench).toHaveAttribute('data-demo-ready', '');
+  const toggle = bench.getByRole('switch');
+  for (const enabled of [true, false, true]) {
+    await expect(toggle).toHaveAttribute('aria-checked', String(enabled));
+    // With JavaScript, the radio tabs become a tab list. Either way, they switch.
+    await expect(bench.getByRole('tab')).toHaveCount(enabled ? 2 : 0);
+    await expect(bench.locator('.hl-tabpanel').first()).toBeVisible();
+    await bench.locator('.hl-tab').nth(1).click();
+    await expect(bench.locator('.hl-tabpanel').nth(1)).toBeVisible();
+    await expect(bench.locator('.hl-tabpanel').first()).toBeHidden();
+    // Only the enhancer keeps a single section open.
+    await bench.locator('summary').nth(1).click();
+    await expect(bench.locator('details[open]')).toHaveCount(enabled ? 1 : 2);
+    await bench.getByRole('button', { name: 'Delete project' }).click();
+    await expect(bench.getByRole('dialog')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(bench.getByRole('dialog')).toBeHidden();
     const result = await new AxeBuilder({ page })
-      .include('.hl-demo-block')
+      .include('.docs-bench')
       .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
       .analyze();
     expect(
       result.violations.map((v) => ({ id: v.id, nodes: v.nodes.map((n) => n.html) })),
-      path,
+      `JavaScript ${enabled ? 'on' : 'off'}`,
     ).toEqual([]);
+    await toggle.click();
   }
+});
+
+test('guide demos run the same example as the component page', async ({ page }) => {
+  await page.goto('/guide/getting-started');
+  const demo = page.locator('.hl-demo-block');
+  await expect(demo).toHaveAttribute('data-demo-ready', '');
+  for (const js of [true, false]) {
+    if (!js) await demo.getByRole('button', { name: 'JS: On', exact: true }).click();
+    await demo.locator('.hl-demo-stage').getByRole('button', { name: 'Delete project' }).click();
+    await expect(demo.getByRole('dialog')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(demo.getByRole('dialog')).toBeHidden();
+  }
+});
+
+test('every page passes accessibility checks and fits a phone in both color schemes', async ({
+  page,
+}) => {
+  test.slow();
+  for (const path of [
+    '/',
+    '/components/',
+    '/playground/theme',
+    '/reference',
+    '/guide/getting-started',
+    '/guide/cdn',
+    '/guide/browser-support',
+    '/guide/migration',
+    '/guide/theming',
+    '/guide/dark-mode',
+    '/guide/css-layers',
+    '/guide/motion',
+    '/guide/rtl',
+    '/guide/data-attributes',
+    '/guide/accessibility',
+    '/guide/forms',
+    '/guide/ssr',
+    '/guide/composing',
+    '/frameworks/react',
+    '/frameworks/vue',
+    '/frameworks/svelte',
+    '/frameworks/astro',
+  ]) {
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await page.goto(path);
+      await page.waitForLoadState('networkidle');
+      const result = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+        .analyze();
+      expect(
+        result.violations.map((v) => ({ id: v.id, nodes: v.nodes.map((n) => n.html) })),
+        `${path}, ${colorScheme}`,
+      ).toEqual([]);
+    }
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 850 });
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth - innerWidth),
+        `${path} at ${width}px`,
+      ).toBeLessThanOrEqual(0);
+    }
+  }
+});
+
+test('the gallery filters by name and by CSS-only components', async ({ page }) => {
+  await page.goto('/components/');
+  const cards = page.locator('.docs-gallery-card');
+  const search = page.getByRole('searchbox', { name: 'Filter components' });
+  await expect(cards).toHaveCount(allComponents.length);
+  await expect(async () => {
+    await search.fill('dialog');
+    await expect(cards).not.toHaveCount(allComponents.length, { timeout: 500 });
+  }).toPass();
+  await expect(cards.getByRole('link', { name: 'Modal', exact: true })).toBeVisible();
+  await search.fill('');
+  await page.getByRole('checkbox', { name: 'CSS only' }).check();
+  await expect(cards).toHaveCount(allComponents.filter((component) => !component.enhancer).length);
+  await search.fill('no such component');
+  await expect(cards).toHaveCount(0);
+  await page.getByRole('button', { name: 'Show all components' }).click();
+  await expect(cards).toHaveCount(allComponents.length);
 });
 
 test('local navigation and avatar assets resolve and the gallery lists all components', async ({
@@ -185,7 +273,7 @@ test('local navigation and avatar assets resolve and the gallery lists all compo
   request,
 }) => {
   await page.goto('/components/');
-  await expect(page.locator('.hl-gallery-card')).toHaveCount(allComponents.length);
+  await expect(page.locator('.docs-gallery-card')).toHaveCount(allComponents.length);
   for (const path of [
     '/',
     '/guide/getting-started',
@@ -252,7 +340,7 @@ test('native popup anchors stay with their own instance', async ({ page }) => {
     const definition = allComponents.find((component) => component.slug === slug)!.demos[0];
     const html = definition.render({});
     await stage.evaluate((element, markup) => {
-      element.innerHTML = `<div style="margin-bottom:150px">${markup.replaceAll('demo-tip', 'first-tip')}</div><div>${markup.replaceAll('demo-tip', 'second-tip')}</div>`;
+      element.innerHTML = `<div style="margin-bottom:150px">${markup.replaceAll('copy-tip', 'first-tip')}</div><div>${markup.replaceAll('copy-tip', 'second-tip')}</div>`;
     }, html);
     // Native tooltips appear for keyboard focus (:focus-visible), not merely
     // programmatic focus while the browser is still in pointer modality.
@@ -281,13 +369,17 @@ test('native popup anchors stay with their own instance', async ({ page }) => {
 
 test('theme studio keeps generated text readable and focus colors in sync', async ({ page }) => {
   await page.goto('/playground/theme');
-  const studio = page.locator('.hl-studio');
-  const preview = studio.locator('.hl-studio-preview');
-  for (const mode of ['light', 'dark']) {
-    await studio.getByLabel('Mode', { exact: true }).selectOption(mode);
-    for (const color of ['#ffff00', '#ffffff', '#000000', '#808080', '#ff0000', '#00ff00']) {
-      await studio.getByLabel('Primary color', { exact: true }).fill(color);
-      await preview.getByRole('button', { name: 'Save', exact: true }).hover();
+  const studio = page.locator('.docs-studio');
+  await expect(studio).toHaveAttribute('data-studio-ready', '');
+  const light = studio.getByRole('region', { name: 'Light preview' });
+  const color = studio.getByRole('textbox', { name: 'Primary color', exact: true });
+  for (const value of ['#ffff00', '#ffffff', '#000000', '#808080', '#ff0000', '#00ff00']) {
+    await color.fill(value);
+    for (const scheme of ['Light', 'Dark']) {
+      await studio
+        .getByRole('region', { name: `${scheme} preview` })
+        .getByRole('button', { name: 'Save', exact: true })
+        .hover();
       await page.evaluate(() =>
         Promise.all(
           document
@@ -297,17 +389,36 @@ test('theme studio keeps generated text readable and focus colors in sync', asyn
         ),
       );
       const result = await new AxeBuilder({ page })
-        .include('.hl-studio-preview')
+        .include(`.docs-studio-preview[data-hl-theme='${scheme.toLowerCase()}']`)
         .withRules(['color-contrast'])
         .analyze();
+      const failures = result.violations.flatMap((v) => v.nodes.map((n) => n.html));
+      const isLink = (html: string) => html.startsWith('<a ');
       expect(
-        result.violations.map((v) => v.nodes.map((n) => n.html)),
-        `${mode}/${color}`,
+        failures.filter((html) => !isLink(html)),
+        `${scheme}/${value}`,
       ).toEqual([]);
+      // Links use the chosen color as is, so the studio has to say when they're hard to read.
+      if (failures.some(isLink)) {
+        await expect(
+          studio
+            .getByRole('row', { name: /^Links/ })
+            .getByRole('cell')
+            .nth(scheme === 'Light' ? 0 : 1),
+        ).toContainText('too low');
+      }
     }
   }
-  await studio.getByLabel('Primary color', { exact: true }).fill('#ff0000');
-  await preview.getByRole('switch').focus();
-  await expect(preview.getByRole('switch')).toHaveCSS('outline-color', 'rgb(255, 0, 0)');
-  await expect(studio.locator('.hl-code code')).toContainText('--hl-focus-shadow:');
+  await color.fill('#1f7a4d');
+  const ring = await light.evaluate((el) => {
+    const probe = document.createElement('i');
+    probe.style.color = 'var(--hl-ring)';
+    el.append(probe);
+    const value = getComputedStyle(probe).color;
+    probe.remove();
+    return value;
+  });
+  expect(ring).not.toBe('rgb(59, 130, 246)');
+  await light.getByRole('switch').focus();
+  await expect(light.getByRole('switch')).toHaveCSS('outline-color', ring);
 });

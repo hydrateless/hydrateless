@@ -57,7 +57,7 @@ test('accordion, tabs, and JS-off baselines retain keyboard behavior after repea
       'true',
     );
     await page.keyboard.press('Enter');
-    await expect(stage.getByRole('tabpanel')).toContainText('CSS-first');
+    await expect(stage.getByRole('tabpanel')).toContainText('CSS first');
     await demo.getByRole('button', { name: 'JS: On', exact: true }).click();
     await demo.getByRole('button', { name: 'Reset', exact: true }).click();
     await expect(stage.getByRole('tab', { name: 'Overview', exact: true })).toHaveAttribute(
@@ -80,14 +80,14 @@ test('combobox filters, skips disabled options, commits, and restores its baseli
   await input.fill('gr');
   await expect(stage.getByRole('option')).toHaveCount(1);
   await input.press('Enter');
-  await expect(input).toHaveValue('grape');
+  await expect(input).toHaveValue('Grape');
   await expect(input).toHaveAttribute('aria-expanded', 'false');
   await demo.getByRole('button', { name: 'Reset', exact: true }).click();
   await input.press('ArrowDown');
   await input.press('ArrowDown');
   await input.press('ArrowDown');
   await input.press('Enter');
-  await expect(input).toHaveValue('grape');
+  await expect(input).toHaveValue('Grape');
   await demo.getByRole('button', { name: 'JS: On', exact: true }).click();
   await expect(stage.locator('input')).not.toHaveAttribute('aria-activedescendant');
   await stage.locator('input').focus();
@@ -98,7 +98,7 @@ test('command filtering, empty state, execution, and escape work', async ({ page
   const { demo, stage } = await open(page, 'command-palette');
   const input = stage.getByRole('combobox');
   await input.fill('create');
-  await expect(stage.getByRole('option')).toHaveText(['New File']);
+  await expect(stage.getByRole('option')).toHaveText(['New file']);
   await input.fill('no matching command');
   await expect(stage.locator('[data-hl-command-empty]')).toBeVisible();
   await input.press('Escape');
@@ -112,19 +112,20 @@ test('command filtering, empty state, execution, and escape work', async ({ page
 });
 
 for (const slug of ['modal', 'drawer']) {
+  const opener = slug === 'modal' ? 'Delete project' : 'Open drawer';
   test(`${slug}: native invocation, focus, backdrop, RTL, and JS-off behavior`, async ({
     page,
   }) => {
     const { demo, stage } = await open(page, slug);
     for (const js of [true, false]) {
       if (!js) await demo.getByRole('button', { name: 'JS: On', exact: true }).click();
-      const trigger = stage.getByRole('button', { name: `Open ${slug}`, exact: true });
+      const trigger = stage.getByRole('button', { name: opener, exact: true });
       // Exercise keyboard focus restoration with a keyboard invoker. Safari
       // intentionally does not retain button focus on pointer activation.
       await trigger.press('Enter');
       await expect(stage.locator('dialog')).toBeVisible();
       await expect(stage.getByRole('dialog')).toHaveAccessibleName(
-        slug === 'modal' ? 'Confirm action' : 'Settings',
+        slug === 'modal' ? 'Delete this project?' : 'Settings',
       );
       await page.keyboard.press('Escape');
       await expect(stage.locator('dialog')).toBeHidden();
@@ -132,13 +133,13 @@ for (const slug of ['modal', 'drawer']) {
       await expect(page.locator('body')).not.toHaveCSS('overflow', 'hidden');
       await trigger.click();
       await stage
-        .getByRole('button', { name: slug === 'modal' ? 'Cancel' : 'Close', exact: true })
+        .getByRole('button', { name: slug === 'modal' ? 'Keep it' : 'Close', exact: true })
         .click();
       await expect(stage.locator('dialog')).toBeHidden();
     }
     await demo.getByRole('button', { name: 'Reset', exact: true }).click();
     await demo.getByRole('button', { name: 'LTR', exact: true }).click();
-    await stage.getByRole('button', { name: `Open ${slug}`, exact: true }).click();
+    await stage.getByRole('button', { name: opener, exact: true }).click();
     if (slug === 'drawer') expect((await stage.locator('dialog').boundingBox())!.x).toBeLessThan(2);
     await page.mouse.click(slug === 'drawer' ? 1000 : 5, 5);
     await expect(stage.locator('dialog')).toBeHidden();
@@ -149,7 +150,7 @@ test('popover and tooltip open, anchor to the trigger, and dismiss without losin
   page,
 }) => {
   let { demo, stage } = await open(page, 'popover');
-  const trigger = stage.getByRole('button', { name: 'Toggle popover' });
+  const trigger = stage.getByRole('button', { name: 'Share', exact: true });
   await trigger.click();
   await expect(stage.locator('[popover]')).toBeVisible();
   await expect(trigger).toHaveAttribute('aria-expanded', 'true');
@@ -182,6 +183,7 @@ test('dropdown navigation, checkable groups, menu nesting, and action feedback',
   let { demo, stage } = await open(page, 'dropdown');
   await stage.getByRole('button', { name: 'Actions' }).press('ArrowDown');
   await expect(stage.getByRole('menuitem', { name: 'Edit', exact: true })).toBeFocused();
+  // Edit, Duplicate, then past the disabled Archive to Delete.
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
   await expect(stage.getByRole('menuitem', { name: 'Delete', exact: true })).toBeFocused();
@@ -217,13 +219,13 @@ test('dropdown navigation, checkable groups, menu nesting, and action feedback',
 test('toast and alert dismissal, JS toggles, and reset', async ({ page }) => {
   let { demo, stage } = await open(page, 'toast');
   for (let iteration = 0; iteration < 3; iteration++) {
-    await stage.getByRole('button', { name: 'Danger (sticky)' }).click();
+    await stage.getByRole('button', { name: 'Upload', exact: true }).click();
     await expect(stage.locator('[data-hl-toast]')).toHaveCount(1);
-    await expect(stage.getByRole('alert')).toContainText('Upload failed.');
+    await expect(stage.getByRole('alert')).toContainText('The upload failed.');
     await stage.getByRole('button', { name: 'Dismiss', exact: true }).click();
     await expect(stage.locator('[data-hl-toast]')).toHaveCount(0);
     await demo.getByRole('button', { name: 'JS: On', exact: true }).click();
-    await stage.getByRole('button', { name: 'Success', exact: true }).click();
+    await stage.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(stage.locator('[data-hl-toast]')).toHaveCount(0);
     await demo.getByRole('button', { name: 'Reset', exact: true }).click();
   }
@@ -251,7 +253,7 @@ test('table sorting, pagination limits, slider output, checkbox groups, and segm
   ]);
   await demo.getByRole('button', { name: 'Reset', exact: true }).click();
   await expect(stage.locator('tbody tr td:first-child').first()).toHaveText('Grace Hopper');
-  ({ demo, stage } = await open(page, 'pagination', 2));
+  ({ demo, stage } = await open(page, 'pagination', 1));
   await stage.locator('[data-hl-page="next"]').click();
   await expect(stage.locator('[aria-current="page"]')).toHaveText('11');
   await stage.locator('[data-hl-page="20"]').click();
@@ -263,8 +265,8 @@ test('table sorting, pagination limits, slider output, checkbox groups, and segm
   await expect(stage.locator('output')).toHaveText('36%');
   await expect(stage.getByRole('slider')).toHaveAttribute('aria-valuetext', '36%');
   ({ demo, stage } = await open(page, 'checkbox', 1));
-  await expect(stage.getByLabel('All notifications')).toHaveJSProperty('indeterminate', true);
-  await stage.getByLabel('All notifications').check();
+  await expect(stage.getByLabel('Everything')).toHaveJSProperty('indeterminate', true);
+  await stage.getByLabel('Everything').check();
   for (const input of await stage.locator('input').all()) await expect(input).toBeChecked();
   ({ demo, stage } = await open(page, 'segmented-control', 1));
   await stage.getByRole('radio', { name: 'Cozy' }).press('ArrowRight');
@@ -288,34 +290,78 @@ test('TOC links resolve inside the example and skip links transfer keyboard focu
   await link.focus();
   await expect(link).toBeInViewport();
   await link.press('Enter');
-  await expect(stage.locator('#skip-demo-content')).toBeFocused();
+  await expect(stage.locator('#main-content')).toBeFocused();
 });
 
-test('theme studio changes actual typography and colors, exports mode, and resets interactions', async ({
+test('theme studio restyles both previews, exports the CSS, and restores a shared link', async ({
   page,
 }) => {
   await page.goto('/playground/theme');
-  const studio = page.locator('.hl-studio');
-  const preview = studio.locator('.hl-studio-preview');
-  await studio.getByLabel('Font', { exact: true }).selectOption('Mono');
-  await expect(preview).toHaveCSS('font-family', /monospace/);
-  await studio.getByLabel('Base size', { exact: true }).press('End');
-  await expect(preview).toHaveCSS('font-size', '18px');
-  await expect(preview.locator('.hl-input')).toHaveCSS('font-size', '15.75px');
-  await studio.getByLabel('Mode', { exact: true }).selectOption('dark');
-  await expect(preview).toHaveCSS('color-scheme', 'dark');
-  await expect(studio.locator('.hl-code code')).toContainText('color-scheme: dark;');
-  await preview.getByLabel('Workspace name').fill('Updated');
-  await preview.getByRole('tab', { name: 'Activity' }).click();
+  const studio = page.locator('.docs-studio');
+  const light = studio.getByRole('region', { name: 'Light preview' });
+  const dark = studio.getByRole('region', { name: 'Dark preview' });
+  await expect(studio).toHaveAttribute('data-studio-ready', '');
+  await expect(light).toHaveCSS('color-scheme', 'light');
+  await expect(dark).toHaveCSS('color-scheme', 'dark');
+  await expect(studio.locator('.docs-code')).toHaveCount(0);
+
+  const initialSize = await light
+    .locator('.hl-input')
+    .evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  await studio.getByRole('combobox', { name: 'Font' }).selectOption('mono');
+  await studio.getByRole('slider', { name: 'Text size' }).press('End');
+  await studio.getByRole('slider', { name: 'Corner radius' }).press('Home');
+  await studio.getByRole('textbox', { name: 'Primary color', exact: true }).fill('#1f7a4d');
+  for (const preview of [light, dark]) {
+    const input = preview.locator('.hl-input');
+    await expect(input).toHaveCSS('font-family', /monospace/);
+    await expect(input).toHaveCSS('border-top-left-radius', '0px');
+    await expect
+      .poll(() => input.evaluate((el) => parseFloat(getComputedStyle(el).fontSize)))
+      .toBeCloseTo((initialSize * 20) / 16, 1);
+  }
+  await expect(studio.locator('.docs-code code')).toContainText('--hl-brand-600:');
+
+  const primary = await light
+    .getByRole('button', { name: 'Save', exact: true })
+    .evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(primary).not.toBe('rgb(36, 99, 235)');
+
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        writeText: async (text: string) => {
+          document.documentElement.dataset.copied = text;
+        },
+      },
+    });
+  });
+  await studio.getByRole('button', { name: 'Copy link' }).click();
+  await expect(studio.getByRole('button', { name: 'Link copied' })).toBeVisible();
+  const link = await page.locator('html').getAttribute('data-copied');
+  expect(new URL(link!).search).toContain('primary=1f7a4d');
+
   await studio.getByRole('button', { name: 'Reset', exact: true }).click();
-  await expect(preview.getByLabel('Workspace name')).toHaveValue('Hydrateless');
-  await expect(preview.getByRole('tab', { name: 'Overview' })).toHaveAttribute(
-    'aria-selected',
-    'true',
+  await expect(studio.getByRole('textbox', { name: 'Primary color', exact: true })).toHaveValue(
+    '#2463eb',
   );
-  await expect(preview).toHaveCSS('color-scheme', 'light');
+  await expect(studio.locator('.docs-code')).toHaveCount(0);
+
+  await page.goto(link!);
+  await expect(studio.getByRole('textbox', { name: 'Primary color', exact: true })).toHaveValue(
+    '#1f7a4d',
+  );
+  await expect(studio.getByRole('combobox', { name: 'Font' })).toHaveValue('mono');
+  await expect(light.getByRole('button', { name: 'Save', exact: true })).toHaveCSS(
+    'background-color',
+    primary,
+  );
+
+  await light.getByRole('tab', { name: 'This week' }).click();
+  await expect(light.getByRole('tabpanel')).toContainText('84 builds');
   const result = await new AxeBuilder({ page })
-    .include('.hl-studio')
+    .include('.docs-studio')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
     .analyze();
   expect(result.violations.map((v) => ({ id: v.id, nodes: v.nodes.map((n) => n.html) }))).toEqual(

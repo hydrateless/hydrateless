@@ -91,8 +91,10 @@ const DEMOS = [
     >
       JavaScript is {{ enabled ? 'on' : 'off' }}
     </button>
-    <div ref="root" class="docs-bench-grid">
-      <article v-for="demo in DEMOS" :key="`${demo.name}-${enabled}`">
+    <!-- Keyed here rather than on the articles: the list never changes, so Vue
+         would patch those in place and keep the attributes an enhancer added. -->
+    <div :key="String(enabled)" ref="root" class="docs-bench-grid">
+      <article v-for="demo in DEMOS" :key="demo.name">
         <div class="docs-live docs-bench-stage" v-html="demo.html" />
         <h3>{{ demo.name }}</h3>
         <p>{{ enabled ? demo.on : demo.off }}</p>

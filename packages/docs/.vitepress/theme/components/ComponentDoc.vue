@@ -28,7 +28,7 @@ const related = computed(() =>
 const usage = computed(() => {
   const ref = doc.value.enhancer;
   if (!ref) return '';
-  return `import { ${ref.fn} } from '${ref.subpath}';\n\nconst handle = ${ref.fn}(document);\n\nhandle.api; // the methods below, for the first match\nhandle.destroy(); // remove every listener and attribute it added`;
+  return `import { ${ref.fn} } from '${ref.subpath}';\n\nconst handle = ${ref.fn}(document);\n\nhandle.api; // the methods below, for the first match\nhandle.destroy(); // remove every listener`;
 });
 </script>
 

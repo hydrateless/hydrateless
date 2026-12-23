@@ -114,6 +114,8 @@ export function contrast(a: string, b: string): number {
   return (light + 0.05) / (dark + 0.05);
 }
 
+/** The library's `--hl-gray-900`, which cards use in the dark scheme. */
+const DARK_SURFACE = '#101729';
 const BRAND_LIGHTNESS = [0.97, 0.94, 0.885, 0.81, 0.715, 0.63, 0.55, 0.485, 0.42, 0.37, 0.27];
 const BRAND_CHROMA = [0.08, 0.17, 0.32, 0.56, 0.82, 1, 1, 0.95, 0.83, 0.69, 0.48];
 const GRAY_LIGHTNESS = [
@@ -132,8 +134,11 @@ export function brandRamp(hex: string): string[] {
     // Dark schemes fill with 500 and hover with 400, so those stay visible on a
     // dark page even when the chosen color is close to black.
     const floor = [0.95, 0.9, 0.83, 0.76, 0.69, 0.6][i] ?? 0.16;
-    const l = Math.min(0.985, Math.max(floor, BRAND_LIGHTNESS[i] + shift * weight));
-    return fit([l, chroma * BRAND_CHROMA[i], hue]);
+    let l = Math.min(0.985, Math.max(floor, BRAND_LIGHTNESS[i] + shift * weight));
+    const color = () => fit([l, chroma * BRAND_CHROMA[i], hue]);
+    // 500 also colors links in the dark scheme, where some hues need a lift.
+    while (step === 500 && contrast(color(), DARK_SURFACE) < 4.6) l += 0.005;
+    return color();
   });
 }
 
@@ -162,6 +167,11 @@ export function themeTokens(theme: ThemeOptions): Record<string, string> {
     const [light, dark] = primaryText(ramp);
     if (light !== '#ffffff' || dark !== INK) {
       tokens['--hl-primary-fg'] = light === dark ? light : `light-dark(${light}, ${dark})`;
+    }
+    // Dark text can't sit on a darker hover, so those buttons lighten instead.
+    if (contrast(ramp[7], light) < 4.5) {
+      tokens['--hl-primary-hover'] = 'light-dark(var(--hl-brand-500), var(--hl-brand-400))';
+      tokens['--hl-primary-active'] = 'light-dark(var(--hl-brand-400), var(--hl-brand-300))';
     }
     // The library's dark tint isn't part of the ramp, so it needs its own value.
     tokens['--hl-primary-subtle'] =
@@ -217,7 +227,12 @@ export function themeContrast(theme: ThemeOptions) {
   const ramp = custom ? brandRamp(theme.primary) : null;
   const [fillLight, fillDark] = ramp ? [ramp[6], ramp[5]] : [DEFAULT_THEME.primary, '#3c83f6'];
   const [textLight, textDark] = ramp ? primaryText(ramp) : ['#ffffff', INK];
-  const gray = neutralRamp(theme.neutral, theme.primary) ?? ['#f8fafc', ...Array(9).fill(''), INK];
+  const gray = neutralRamp(theme.neutral, theme.primary) ?? [
+    '#f8fafc',
+    ...Array(8).fill(''),
+    DARK_SURFACE,
+    INK,
+  ];
   return [
     {
       name: 'Button text',
@@ -225,9 +240,11 @@ export function themeContrast(theme: ThemeOptions) {
       dark: contrast(fillDark, textDark),
     },
     {
-      name: 'Links on the page',
+      // The page is the darker of the two surfaces in the light scheme, and
+      // cards are the lighter one in the dark scheme.
+      name: 'Links on pages and cards',
       light: contrast(fillLight, gray[0]),
-      dark: contrast(fillDark, gray[10]),
+      dark: contrast(fillDark, gray[9]),
     },
   ];
 }

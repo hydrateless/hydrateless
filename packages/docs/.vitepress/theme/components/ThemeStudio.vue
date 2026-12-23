@@ -140,19 +140,38 @@ onMounted(() => {
         </select>
       </label>
 
-      <label class="docs-studio-field">
-        <span
-          >Corner radius <output>{{ theme.radius }}px</output></span
-        >
-        <input v-model.number="theme.radius" type="range" min="0" max="20" :disabled="!mounted" />
-      </label>
+      <!-- An output is labelable too, so a wrapping label would name it instead. -->
+      <div class="docs-studio-field">
+        <span>
+          <label for="studio-radius">Corner radius</label>
+          <output for="studio-radius">{{ theme.radius }}px</output>
+        </span>
+        <input
+          id="studio-radius"
+          v-model.number="theme.radius"
+          type="range"
+          min="0"
+          max="20"
+          :aria-valuetext="`${theme.radius} pixels`"
+          :disabled="!mounted"
+        />
+      </div>
 
-      <label class="docs-studio-field">
-        <span
-          >Text size <output>{{ theme.text }}px</output></span
-        >
-        <input v-model.number="theme.text" type="range" min="13" max="20" :disabled="!mounted" />
-      </label>
+      <div class="docs-studio-field">
+        <span>
+          <label for="studio-text">Text size</label>
+          <output for="studio-text">{{ theme.text }}px</output>
+        </span>
+        <input
+          id="studio-text"
+          v-model.number="theme.text"
+          type="range"
+          min="13"
+          max="20"
+          :aria-valuetext="`${theme.text} pixels`"
+          :disabled="!mounted"
+        />
+      </div>
 
       <label class="docs-studio-field">
         Font

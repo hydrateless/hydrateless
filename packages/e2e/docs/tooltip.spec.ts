@@ -1,7 +1,11 @@
 import { expect, test } from '@playwright/test';
 
 test('native tooltip stays hidden until hovered or focused', async ({ browser, baseURL }) => {
-  const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
+  const context = await browser.newContext({
+    javaScriptEnabled: false,
+    baseURL,
+    reducedMotion: 'reduce',
+  });
   const page = await context.newPage();
   await page.goto('/components/tooltip');
   const trigger = page.locator('.hl-demo-stage button');
