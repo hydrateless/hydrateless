@@ -5,70 +5,38 @@ export const pagination: ComponentDoc = {
   name: 'Pagination',
   category: 'Navigation',
   importName: 'Pagination',
-  summary: 'Page navigation with first/last and ellipsis truncation.',
+  summary: 'Links to the other pages of a long list.',
   description:
-    'Page navigation with first/last anchors and ellipsis truncation. It is a semantic `<nav>` wrapping a list of links, and server-rendered links work with no JavaScript. Add `data-hl-pagination` and the optional enhancer tracks the current page, disables the end controls, adds arrow-key navigation, and can render the whole control from a `data-hl-total`.',
-  status: 'stable',
-  cssOnly: true,
+    'Links to the other pages of a long list. Real links work with no JavaScript. The optional enhancer changes pages in place, or builds the whole control from a page count.',
+  withoutJs: 'Everything, when the pages have URLs',
   native: '<nav>',
   cssFile: 'pagination.css',
-  enhancer: {
-    fn: 'enhancePagination',
-    subpath: '@hydrateless/enhancers/pagination',
-    signature:
-      'enhancePagination(container, { total, defaultValue, siblings, boundaries, onValueChange })',
-  },
+  enhancer: { fn: 'enhancePagination', subpath: '@hydrateless/enhancers/pagination' },
   demos: [
     {
       id: 'default',
-      title: 'Pagination',
+      title: 'Links from the server',
       description:
-        'This in-page preview updates with the enhancer. Use real page URLs for server-rendered navigation without JavaScript.',
+        'Give each page a URL and mark the current one. These links go nowhere, but yours would load the next page.',
       layout: 'center',
       render: () =>
-        `<nav class="hl-pagination" aria-label="Pagination" data-hl-pagination data-hl-total="9">
+        `<nav class="hl-pagination" aria-label="Pagination">
   <ul>
-    <li><a class="hl-pagination-item" href="#" data-hl-page="prev" aria-label="Previous page" aria-disabled="true">‹</a></li>
-    <li><a class="hl-pagination-item" href="#" data-hl-page="1" aria-current="page">1</a></li>
-    <li><a class="hl-pagination-item" href="#" data-hl-page="2">2</a></li>
+    <li><a class="hl-pagination-item" href="?page=1" aria-label="Previous page">‹</a></li>
+    <li><a class="hl-pagination-item" href="?page=1">1</a></li>
+    <li><a class="hl-pagination-item" href="?page=2" aria-current="page">2</a></li>
+    <li><a class="hl-pagination-item" href="?page=3">3</a></li>
     <li aria-hidden="true"><span class="hl-pagination-ellipsis">…</span></li>
-    <li><a class="hl-pagination-item" href="#" data-hl-page="9">9</a></li>
-    <li><a class="hl-pagination-item" href="#" data-hl-page="next" aria-label="Next page">›</a></li>
-  </ul>
-</nav>`,
-      code: {
-        react: () =>
-          `import { useState } from 'react';\nimport { Pagination } from '@hydrateless/react';\n\nfunction Example() {\n  const [page, setPage] = useState(1);\n  return <Pagination page={page} count={9} onPageChange={setPage} />;\n}`,
-        vue: () =>
-          `<script setup>\nimport { ref } from 'vue';\nimport { Pagination } from '@hydrateless/vue';\nconst page = ref(1);\n</script>\n\n<template>\n  <Pagination v-model:page="page" :count="9" />\n</template>`,
-        svelte: () =>
-          `<script>\n  import { Pagination } from '@hydrateless/svelte';\n  let page = $state(1);\n</script>\n\n<Pagination {page} count={9} onPageChange={(p) => (page = p)} />`,
-      },
-    },
-    {
-      id: 'enhanced',
-      title: 'Enhanced',
-      description:
-        'Mark each control with `data-hl-page` (a number, `prev`, or `next`). Hash links and buttons become in-page page changes; links with a real `href` keep navigating so the server can render the next page.',
-      layout: 'center',
-      render: () =>
-        `<nav class="hl-pagination" aria-label="Pagination" data-hl-pagination>
-  <ul>
-    <li><a class="hl-pagination-item" href="#" data-hl-page="prev" aria-label="Previous page">‹</a></li>
-    <li><a class="hl-pagination-item" href="#" data-hl-page="1">1</a></li>
-    <li><a class="hl-pagination-item" href="#" data-hl-page="2" aria-current="page">2</a></li>
-    <li><a class="hl-pagination-item" href="#" data-hl-page="3">3</a></li>
-    <li aria-hidden="true"><span class="hl-pagination-ellipsis">…</span></li>
-    <li><a class="hl-pagination-item" href="#" data-hl-page="9">9</a></li>
-    <li><a class="hl-pagination-item" href="#" data-hl-page="next" aria-label="Next page">›</a></li>
+    <li><a class="hl-pagination-item" href="?page=9">9</a></li>
+    <li><a class="hl-pagination-item" href="?page=3" aria-label="Next page">›</a></li>
   </ul>
 </nav>`,
     },
     {
       id: 'rendered',
-      title: 'Rendered from a total',
+      title: 'From a page count',
       description:
-        'Leave the list empty and give the enhancer a `data-hl-total`; it renders numbered buttons with ellipses using the same range algorithm as the framework bindings and re-renders on every change.',
+        'Leave the list empty, and the enhancer fills it from `data-hl-total`. The framework components take the same information as props.',
       layout: 'center',
       knobs: [
         { id: 'total', type: 'number', label: 'Total pages', default: 20, min: 1, max: 100 },
@@ -79,15 +47,103 @@ export const pagination: ComponentDoc = {
         `<nav class="hl-pagination" aria-label="Search results" data-hl-pagination data-hl-total="${v.total}" data-hl-default-value="${v.page}" data-hl-siblings="${v.siblings}">
   <ul></ul>
 </nav>`,
+      code: {
+        react: (v) =>
+          `import { useState } from 'react';
+import { Pagination } from '@hydrateless/react';
+
+export default function Example() {
+  const [page, setPage] = useState(${v.page});
+  return (
+    <Pagination
+      aria-label="Search results"
+      page={page}
+      count={${v.total}}${v.siblings === 1 ? '' : `\n      siblingCount={${v.siblings}}`}
+      onPageChange={setPage}
+    />
+  );
+}`,
+        vue: (v) =>
+          `<script setup>
+import { ref } from 'vue';
+import { Pagination } from '@hydrateless/vue';
+
+const page = ref(${v.page});
+</script>
+
+<template>
+  <Pagination v-model:page="page" :count="${v.total}"${v.siblings === 1 ? '' : ` :sibling-count="${v.siblings}"`} aria-label="Search results" />
+</template>`,
+        svelte: (v) =>
+          `<script>
+  import { Pagination } from '@hydrateless/svelte';
+
+  let page = $state(${v.page});
+</script>
+
+<Pagination
+  {page}
+  count={${v.total}}${v.siblings === 1 ? '' : `\n  siblingCount={${v.siblings}}`}
+  onPageChange={(next) => (page = next)}
+  aria-label="Search results"
+/>`,
+      },
+    },
+    {
+      id: 'in-place',
+      title: 'Changing pages in place',
+      description:
+        'To enhance your own markup, put a page number, `prev`, `next`, `first`, or `last` in `data-hl-page`. The enhancer handles buttons and `#` links, and leaves real URLs alone.',
+      layout: 'center',
+      render: () =>
+        `<nav class="hl-pagination" aria-label="Photos" data-hl-pagination>
+  <ul>
+    <li><button type="button" class="hl-pagination-item" data-hl-page="prev" aria-label="Previous page">‹</button></li>
+    <li><button type="button" class="hl-pagination-item" data-hl-page="1" aria-current="page">1</button></li>
+    <li><button type="button" class="hl-pagination-item" data-hl-page="2">2</button></li>
+    <li><button type="button" class="hl-pagination-item" data-hl-page="3">3</button></li>
+    <li><button type="button" class="hl-pagination-item" data-hl-page="next" aria-label="Next page">›</button></li>
+  </ul>
+</nav>`,
     },
   ],
   props: [
-    { name: 'page', type: 'number', description: 'Current page (1-based).' },
-    { name: 'count', type: 'number', description: 'Total number of pages.' },
+    {
+      name: 'page',
+      type: 'number',
+      required: true,
+      description: 'The current page, starting at 1. In Vue, use `v-model:page`.',
+    },
+    { name: 'count', type: 'number', required: true, description: 'How many pages there are.' },
     {
       name: 'onPageChange',
       type: '(page: number) => void',
-      description: 'Fires when a page link is chosen (Vue: `v-model:page` / `update:page`).',
+      only: ['react', 'svelte'],
+      description: 'Called when someone picks a page.',
+    },
+    {
+      name: 'siblingCount',
+      type: 'number',
+      default: '1',
+      description: 'How many pages to show on each side of the current one.',
+    },
+    {
+      name: 'showControls',
+      type: 'boolean',
+      default: 'true',
+      description: 'Show the previous and next buttons.',
+    },
+    {
+      name: 'prevLabel',
+      type: 'string',
+      default: `'‹'`,
+      description: 'What the previous button shows. In React, it can be any node.',
+    },
+    {
+      name: 'nextLabel',
+      type: 'string',
+      default: `'›'`,
+      description: 'What the next button shows. In React, it can be any node.',
     },
   ],
   events: [
@@ -95,18 +151,26 @@ export const pagination: ComponentDoc = {
       name: 'hl:change',
       detail: '{ value: number }',
       description:
-        'Fires from an enhanced `<nav>` with the new page after every change (also the `onValueChange` callback).',
+        "The page changed in `data-hl-pagination` markup. The framework components don't emit it.",
     },
   ],
   tokens: [
-    { name: '--hl-primary', description: 'Active page background.' },
-    { name: '--hl-surface-2', description: 'Hovered item background.' },
-    { name: '--hl-radius-md', description: 'Item corner radius.' },
+    { name: '--hl-primary', description: 'Background of the current page.' },
+    { name: '--hl-primary-fg', description: 'Number of the current page.' },
+    { name: '--hl-surface-2', description: 'Background of a hovered page.' },
+    { name: '--hl-control-block-size', description: 'Size of each item.' },
+    { name: '--hl-radius-md', description: 'Corner radius.' },
   ],
   a11y: [
-    'Label the `<nav>` with `aria-label="Pagination"`.',
-    'Mark the active page with `aria-current="page"`; give the arrows accessible labels.',
-    'When enhanced, the numbered controls stay in the tab order and Left/Right (flipped in RTL), Home, and End move between them.',
+    'Name the `<nav>` after the list it controls, such as "Search results."',
+    'Mark the current page with `aria-current="page"`, and label the arrows.',
+    'After changing pages in place, move focus or scroll to the top of the list, so people land on the new content.',
   ],
-  related: ['breadcrumb', 'table'],
+  keyboard: [
+    { keys: 'Tab', action: 'Move to the next page link.' },
+    { keys: 'Enter', action: 'Go to that page.' },
+    { keys: 'Left / Right', action: 'Move between numbers (enhanced markup only).' },
+    { keys: 'Home / End', action: 'Move to the first or last number (enhanced markup only).' },
+  ],
+  related: ['table', 'breadcrumb'],
 };

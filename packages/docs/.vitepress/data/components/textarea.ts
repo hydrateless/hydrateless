@@ -1,55 +1,63 @@
 import type { ComponentDoc } from '../types';
-import { attr } from './_util';
+import { attr, inputValueProps, snippets } from './_util';
 
 export const textarea: ComponentDoc = {
   slug: 'textarea',
   name: 'Textarea',
   category: 'Forms',
   importName: 'Textarea',
-  summary: 'A multi-line text input built on a native textarea.',
+  summary: 'A native multiline text input.',
   description:
-    'A multi-line text input styled with the `hl-textarea` primitive and built on a native `<textarea>`. No JavaScript required.',
-  status: 'stable',
-  cssOnly: true,
+    'A native `<textarea>` that matches the other form controls and can grow with its content using CSS alone.',
   native: '<textarea>',
   cssFile: 'textarea.css',
   demos: [
     {
       id: 'playground',
       title: 'Playground',
+      description:
+        'Turn on autosize and type a few lines. It uses the CSS `field-sizing` property. Browsers without it keep the fixed height and the resize handle.',
       layout: 'column',
       knobs: [
+        { id: 'autosize', type: 'boolean', label: 'Autosize', default: false },
         { id: 'invalid', type: 'boolean', label: 'Invalid', default: false },
         { id: 'disabled', type: 'boolean', label: 'Disabled', default: false },
       ],
       render: (v) =>
-        `<textarea aria-label="Message" class="hl-textarea" rows="3" placeholder="Write a message…"${attr('data-hl-invalid', v.invalid)}${attr('aria-invalid', v.invalid ? 'true' : '')}${attr('disabled', v.disabled)}></textarea>`,
-      code: {
-        react: (v) =>
-          `import { Textarea } from '@hydrateless/react';\n\n<Textarea aria-label="Message" placeholder="Write a message…" rows={3}${v.invalid ? ' invalid' : ''}${v.disabled ? ' disabled' : ''} />`,
-        vue: (v) =>
-          `<script setup>\nimport { ref } from 'vue';\nimport { Textarea } from '@hydrateless/vue';\nconst value = ref('');\n</script>\n\n<template>\n  <Textarea aria-label="Message" v-model="value" placeholder="Write a message…" rows="3"${v.invalid ? ' invalid' : ''}${v.disabled ? ' disabled' : ''} />\n</template>`,
-        svelte: (v) =>
-          `<script>\n  import { Textarea } from '@hydrateless/svelte';\n  let value = $state('');\n</script>\n\n<Textarea aria-label="Message" bind:value placeholder="Write a message…" rows="3"${v.invalid ? ' invalid' : ''}${v.disabled ? ' disabled' : ''} />`,
-      },
+        `<textarea class="hl-textarea" rows="3" aria-label="Message" placeholder="Write a message"${attr('data-hl-autosize', v.autosize)}${attr('aria-invalid', v.invalid ? 'true' : '')}${attr('disabled', v.disabled)}></textarea>`,
+      code: snippets({
+        use: ['Textarea'],
+        model: { prop: 'value', as: 'message', initial: `''` },
+        markup: (v) =>
+          `<Textarea $model rows={3} aria-label="Message" placeholder="Write a message"${attr('autosize', v.autosize)}${attr('invalid', v.invalid)}${attr('disabled', v.disabled)} />`,
+      }),
     },
   ],
   props: [
+    ...inputValueProps(),
+    {
+      name: 'autosize',
+      type: 'boolean',
+      default: 'false',
+      description: 'Grow with the content, up to 60 percent of the viewport height.',
+    },
     {
       name: 'invalid',
       type: 'boolean',
       default: 'false',
-      description: 'Apply the error state and set `aria-invalid`.',
+      description: 'Show the error border and set `aria-invalid`.',
     },
   ],
   tokens: [
-    { name: '--hl-border', description: 'Resting border color.' },
-    { name: '--hl-ring', description: 'Focus ring color.' },
+    { name: '--hl-border-strong', description: 'Border at rest.' },
+    { name: '--hl-ring', description: 'Border when focused.' },
+    { name: '--hl-focus-shadow', description: 'Halo when focused.' },
+    { name: '--hl-danger', description: 'Border when invalid.' },
     { name: '--hl-radius-md', description: 'Corner radius.' },
   ],
   a11y: [
-    'A native `<textarea>` with full keyboard, resize, and form support.',
-    'The error state pairs with `aria-invalid="true"` so it is announced.',
+    'Give it a visible label, either with [Field](/components/field) or a `<label>` of your own.',
+    'Vertical resizing stays on, so people can make room for a longer message.',
   ],
   related: ['input', 'field'],
 };

@@ -1,91 +1,106 @@
 import type { ComponentDoc } from '../types';
+import { snippets, unless } from './_util';
 
 export const tooltip: ComponentDoc = {
   slug: 'tooltip',
   name: 'Tooltip',
   category: 'Actions & Overlays',
   importName: 'Tooltip',
-  summary: 'A text hint shown on hover and focus.',
+  summary: 'A short hint on hover or focus.',
   description:
-    'A text hint shown on hover and focus, wired with `role="tooltip"` and `aria-describedby`. The CSS baseline reveals the tip on the trigger\'s `:hover`/`:focus-visible` with no JavaScript. The enhancer promotes the tip to a `popover="manual"` so it renders in the top layer above any clipping ancestor, adds show/hide delays and a grace period for crossing onto the tip, and dismisses on `Esc` from anywhere.',
-  status: 'stable',
-  cssOnly: false,
-  native: '[role="tooltip"][popover]',
+    'A short hint that appears when you hover or focus a control. CSS alone can show it. The enhancer adds delays, lets the pointer cross onto the tip, closes it with `Esc`, and lifts it above anything that would clip it.',
+  withoutJs: 'Shows on hover and focus',
+  native: '[popover]',
   cssFile: 'tooltip.css',
-  enhancer: {
-    fn: 'enhanceTooltip',
-    subpath: '@hydrateless/enhancers/tooltip',
-    signature:
-      'enhanceTooltip(container, { placement, showDelay, hideDelay, defaultOpen, onOpenChange })',
-  },
+  enhancer: { fn: 'enhanceTooltip', subpath: '@hydrateless/enhancers/tooltip' },
   demos: [
     {
-      id: 'default',
-      title: 'Tooltip',
+      id: 'playground',
+      title: 'Playground',
       description:
-        'Hover or focus the trigger. Focus shows it immediately; hover waits a beat. Press `Esc` to dismiss.',
+        "Focus shows the tip right away. Hover waits a moment, so tips don't flash as the pointer passes by.",
       layout: 'center',
-      render: () =>
-        `<button class="hl-button" data-hl-variant="outline" data-hl-tooltip="demo-tip" aria-describedby="demo-tip">Hover or focus me</button>
-<span id="demo-tip" class="hl-tooltip" role="tooltip" hidden>Helpful tooltip text.</span>`,
-      code: {
-        react: () =>
-          `import { Tooltip } from '@hydrateless/react';\n\n<Tooltip content="Helpful tooltip text." placement="top">\n  <button>Hover me</button>\n</Tooltip>`,
-        vue: () =>
-          `<script setup>\nimport { Tooltip } from '@hydrateless/vue';\n</script>\n\n<template>\n  <Tooltip content="Helpful tooltip text." placement="top">\n    <button>Hover me</button>\n  </Tooltip>\n</template>`,
-        svelte: () =>
-          `<script>\n  import { Tooltip } from '@hydrateless/svelte';\n</script>\n\n<Tooltip content="Helpful tooltip text." placement="top">\n  <button>Hover me</button>\n</Tooltip>`,
-      },
+      knobs: [
+        {
+          id: 'placement',
+          type: 'select',
+          label: 'Placement',
+          options: ['top', 'bottom', 'start', 'end'],
+          default: 'top',
+        },
+      ],
+      render: (v) =>
+        `<button class="hl-button" data-hl-variant="outline" data-hl-tooltip="copy-tip" aria-describedby="copy-tip"${unless('top', 'data-hl-placement', v.placement)}>Copy link</button>
+<span class="hl-tooltip" id="copy-tip" role="tooltip" hidden>The link works for one week.</span>`,
+      code: snippets({
+        use: ['Button', 'Tooltip'],
+        markup: (v) =>
+          `<Tooltip content="The link works for one week."${unless('top', 'placement', v.placement)}>
+  <Button variant="outline">Copy link</Button>
+</Tooltip>`,
+      }),
     },
   ],
   props: [
-    { name: 'content', type: 'string', required: true, description: 'The tooltip text.' },
+    {
+      name: 'content',
+      type: 'string',
+      required: true,
+      description:
+        'The hint. In React, it can be any node. In Vue and Svelte, use the `content` slot or snippet for more than text.',
+    },
     {
       name: 'placement',
-      type: 'Placement',
+      type: `'top' | 'bottom' | 'start' | 'end'`,
       default: `'top'`,
-      description: 'Preferred side relative to the trigger.',
+      description: "The side to show it on. It moves to the other side when there's no room.",
     },
     {
       name: 'showDelay',
       type: 'number',
       default: '150',
-      description: 'Delay in ms before showing on hover. Focus shows immediately.',
+      description: 'Milliseconds of hovering before it shows. Focus skips the wait.',
     },
     {
       name: 'hideDelay',
       type: 'number',
       default: '100',
-      description: 'Grace period in ms before hiding, so the pointer can reach the tip.',
+      description: 'Milliseconds before it hides, which leaves time to move onto the tip.',
     },
     {
       name: 'open',
       type: 'boolean',
       description:
-        'Controlled visibility; pair with `onOpenChange` (Vue: `v-model:open`, Svelte: `bind:open`).',
+        'Whether the tip is showing, when your own code controls it. In Vue, use `v-model:open`. In Svelte, use `bind:open`.',
     },
     {
       name: 'onOpenChange',
       type: '(open: boolean) => void',
-      description: 'Called after the tooltip shows or hides.',
+      only: ['react', 'svelte'],
+      description: 'Called after the tip shows or hides.',
     },
   ],
   events: [
     {
       name: 'hl:open-change',
       detail: '{ open: boolean }',
-      description: 'Fires after the tooltip shows or hides (also the `onOpenChange` callback).',
+      description: 'The tip appeared or went away.',
     },
   ],
   tokens: [
-    { name: '--hl-fg', description: 'Tooltip background (inverted surface).' },
-    { name: '--hl-surface', description: 'Tooltip text color.' },
+    { name: '--hl-fg', description: 'Tip background.' },
+    { name: '--hl-surface', description: 'Tip text.' },
     { name: '--hl-radius-sm', description: 'Corner radius.' },
   ],
   a11y: [
-    'The trigger is linked to the tip with `aria-describedby`, so it is announced on focus.',
-    'Focus reveals the tip instantly; `Esc` dismisses it without moving focus (WCAG 1.4.13).',
-    'The tip is `popover="manual"` while enhanced, so it is never light-dismissed while the pointer is on the trigger.',
+    'Attach tips to controls that can take focus. Keyboard users never see a tip on plain text.',
+    "Phones have no hover, so don't put anything in a tip that people need.",
+    "The tip describes the control but doesn't name it. An icon button still needs an `aria-label`.",
+    'For the CSS version to work, the tip has to come right after its trigger in the HTML.',
+  ],
+  keyboard: [
+    { keys: 'Tab', action: 'Move to the control and show its tip.' },
+    { keys: 'Esc', action: 'Hide the tip and leave focus where it is.' },
   ],
   related: ['popover', 'kbd'],
 };

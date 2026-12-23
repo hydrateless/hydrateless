@@ -16,9 +16,13 @@
   color: var(--vp-c-text-2);
 }
 
+.hl-cmp {
+  container: docs-main / inline-size;
+}
+
 .docs-facts {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem 1.5rem;
   margin: 1.75rem 0 0;
   padding: 1rem 0;
@@ -49,16 +53,26 @@
   color: var(--vp-c-text-2);
 }
 
+@container docs-main (min-width: 40rem) {
+  .docs-facts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .docs-facts:has(> :nth-child(4)) {
+    grid-template-columns: repeat(4, minmax(0, auto));
+    justify-content: space-between;
+  }
+}
+
 /* ------------------------------------------------------------ API tables */
 .docs-table-wrap {
+  container-type: inline-size;
   margin: 1rem 0 0;
-  overflow-x: auto;
 }
 
 .vp-doc .docs-table {
   display: table;
   width: 100%;
-  min-width: 34rem;
   margin: 0;
   table-layout: fixed;
   border-collapse: collapse;
@@ -113,6 +127,21 @@
   color: var(--vp-c-text-2);
 }
 
+.docs-only {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-block-start: 0.35rem;
+}
+
+.docs-only > :not(.visually-hidden) {
+  padding: 0.05rem 0.5rem;
+  border: 1px solid var(--vp-c-border);
+  border-radius: 99px;
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
 .docs-muted {
   color: var(--vp-c-text-3);
 }
@@ -145,6 +174,45 @@
 
 .vp-doc .docs-table.is-keys td:first-child {
   line-height: 1.95;
+}
+
+/* No room for columns: stack each row, and hide the headings visually. */
+@container (max-width: 31.99rem) {
+  .vp-doc .docs-table,
+  .vp-doc .docs-table :is(tbody, tr, td) {
+    display: block;
+    width: auto;
+  }
+
+  .vp-doc .docs-table thead {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .vp-doc .docs-table tbody tr {
+    padding-block: 0.8rem;
+  }
+
+  .vp-doc .docs-table tbody tr:first-child {
+    border-top: 0;
+  }
+
+  .vp-doc .docs-table td {
+    padding: 0;
+  }
+
+  .vp-doc .docs-table td + td {
+    margin-block-start: 0.3rem;
+  }
+
+  .docs-table .docs-default::before {
+    content: attr(data-label) ': ';
+    font-size: 0.84rem;
+    color: var(--vp-c-text-2);
+  }
 }
 
 /* --------------------------------------------------------------- Related */

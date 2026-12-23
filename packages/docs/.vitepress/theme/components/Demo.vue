@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import type { Disposer } from '@hydrateless/enhancers';
 import type { DemoDef, KnobValues } from '../../data/types';
 import { FRAMEWORKS, FRAMEWORK_LANGS, useFramework } from '../../shared/framework';
+import { tidy } from '../../shared/tidy';
 import { enhanceDemo, hasEnhancer } from '../lib/demo-runtime';
 import { renderInline } from '../lib/inline';
 import Knobs from './Knobs.vue';
@@ -52,7 +53,7 @@ const displayFramework = computed(() =>
 const snippet = computed(() => {
   if (!props.demo) return '';
   const fn = props.demo.code?.[displayFramework.value];
-  return fn ? fn({ ...values }) : props.demo.render({ ...values });
+  return tidy((fn ?? props.demo.render)({ ...values }));
 });
 const snippetLang = computed(() => FRAMEWORK_LANGS[displayFramework.value]);
 
@@ -86,8 +87,11 @@ function applyEnhancers() {
 const previewState = [previewHtml, jsEnabled, revision];
 watch(previewState, teardown, { flush: 'pre' });
 watch(previewState, applyEnhancers, { flush: 'post' });
-onMounted(() => {
-  applyEnhancers();
+onMounted(async () => {
+  // VitePress reads the page's headings for its outline right after mount, and
+  // an enhancer can give a demo's own headings ids. Let the outline go first.
+  await nextTick();
+  if (!disposer) applyEnhancers();
   mounted.value = true;
 });
 onBeforeUnmount(teardown);

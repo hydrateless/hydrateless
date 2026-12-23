@@ -2,6 +2,8 @@ import type { ComponentDoc } from './types';
 import type { Metrics } from './metrics.data';
 import type { OptionsData } from './options.data';
 import { SITE_URL } from './site';
+import { FRAMEWORK_LABELS } from '../shared/framework';
+import { tidy } from '../shared/tidy';
 import { formatBytes } from '../theme/lib/bytes';
 
 /** The build-time data component pages draw on. */
@@ -46,8 +48,9 @@ export function componentToMarkdown(
     [
       `- CSS: \`hydrateless/${doc.cssFile}\` (${formatBytes(metrics.css[doc.slug])} gzipped)`,
       enhancer && doc.enhancer
-        ? `- JavaScript: optional, \`${doc.enhancer.fn}\` from \`${doc.enhancer.subpath}\` (${formatBytes(metrics.js[enhancer.name])} gzipped)`
+        ? `- JavaScript: ${doc.needsJs ? 'required' : 'optional'}, \`${doc.enhancer.fn}\` from \`${doc.enhancer.subpath}\` (${formatBytes(metrics.js[enhancer.name])} gzipped)`
         : '- JavaScript: none',
+      `- Without JavaScript: ${doc.withoutJs ?? 'Everything works'}`,
       ...(doc.native ? [`- Built on: \`${doc.native}\``] : []),
     ].join('\n'),
     '## Examples {#examples}',
@@ -58,10 +61,10 @@ export function componentToMarkdown(
     if (demo.description) out.push(demo.description);
     if (!snippets) continue;
     const values = Object.fromEntries((demo.knobs ?? []).map((knob) => [knob.id, knob.default]));
-    out.push(fence((demo.code?.html ?? demo.render)(values), 'html'));
+    out.push(fence(tidy((demo.code?.html ?? demo.render)(values)), 'html'));
     for (const [framework, [label, lang]] of Object.entries(LANGS)) {
       const render = demo.code?.[framework as keyof typeof LANGS];
-      if (render) out.push(`${label}:`, fence(render(values), lang));
+      if (render) out.push(`${label}:`, fence(tidy(render(values)), lang));
     }
   }
 
@@ -84,7 +87,14 @@ export function componentToMarkdown(
       '## Props {#props}',
       table(
         ['Prop', 'Type', 'Default', 'Description'],
-        doc.props.map((p) => [code(p.name), code(p.type), code(p.default), p.description]),
+        doc.props.map((p) => [
+          code(p.name),
+          code(p.type),
+          code(p.default),
+          p.only
+            ? `${p.description} Only in ${p.only.map((name) => FRAMEWORK_LABELS[name]).join(' and ')}.`
+            : p.description,
+        ]),
       ),
     );
   }

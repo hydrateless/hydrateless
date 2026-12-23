@@ -1,16 +1,14 @@
 import type { ComponentDoc } from '../types';
-import { attr, str } from './_util';
+import { attr, inputValueProps, snippets, unless } from './_util';
 
 export const input: ComponentDoc = {
   slug: 'input',
   name: 'Input',
   category: 'Forms',
   importName: 'Input',
-  summary: 'A text input styled with the hl-input primitive.',
+  summary: 'A native text input.',
   description:
-    'A text input styled with the `hl-input` primitive. It is a native `<input>`, so validation, autofill, and form behavior all work exactly as the browser intends, with no JavaScript.',
-  status: 'stable',
-  cssOnly: true,
+    'A native `<input>` with consistent borders, sizes, and error styling. Autofill, validation, and mobile keyboards work the way the browser intends.',
   native: '<input>',
   cssFile: 'input.css',
   demos: [
@@ -25,41 +23,42 @@ export const input: ComponentDoc = {
         { id: 'disabled', type: 'boolean', label: 'Disabled', default: false },
       ],
       render: (v) =>
-        `<input aria-label="Email" class="hl-input"${v.size !== 'md' ? attr('data-hl-size', v.size) : ''}${attr('data-hl-invalid', v.invalid)}${attr('aria-invalid', v.invalid ? 'true' : '')}${attr('disabled', v.disabled)} placeholder="${str(v, 'placeholder')}" />`,
-      code: {
-        react: (v) =>
-          `import { Input } from '@hydrateless/react';\n\n<Input aria-label="Email" placeholder="${str(v, 'placeholder')}"${v.size !== 'md' ? ` size="${v.size}"` : ''}${v.invalid ? ' invalid' : ''}${v.disabled ? ' disabled' : ''} />`,
-        vue: (v) =>
-          `<script setup>\nimport { ref } from 'vue';\nimport { Input } from '@hydrateless/vue';\nconst value = ref('');\n</script>\n\n<template>\n  <Input aria-label="Email" v-model="value" placeholder="${str(v, 'placeholder')}"${v.size !== 'md' ? ` size="${v.size}"` : ''}${v.invalid ? ' invalid' : ''}${v.disabled ? ' disabled' : ''} />\n</template>`,
-        svelte: (v) =>
-          `<script>\n  import { Input } from '@hydrateless/svelte';\n  let value = $state('');\n</script>\n\n<Input aria-label="Email" bind:value placeholder="${str(v, 'placeholder')}"${v.size !== 'md' ? ` size="${v.size}"` : ''}${v.invalid ? ' invalid' : ''}${v.disabled ? ' disabled' : ''} />`,
-      },
+        `<input class="hl-input" type="email" aria-label="Email"${unless('md', 'data-hl-size', v.size)}${attr('placeholder', v.placeholder)}${attr('aria-invalid', v.invalid ? 'true' : '')}${attr('disabled', v.disabled)} />`,
+      code: snippets({
+        use: ['Input'],
+        model: { prop: 'value', as: 'email', initial: `''` },
+        markup: (v) =>
+          `<Input $model type="email" aria-label="Email"${unless('md', 'size', v.size)}${attr('placeholder', v.placeholder)}${attr('invalid', v.invalid)}${attr('disabled', v.disabled)} />`,
+      }),
     },
   ],
   props: [
+    ...inputValueProps(),
     {
       name: 'size',
       type: `'sm' | 'md' | 'lg'`,
       default: `'md'`,
-      description: 'Control height and font size.',
+      description: 'Height and font size. This replaces the native `size` attribute.',
     },
     {
       name: 'invalid',
       type: 'boolean',
       default: 'false',
-      description: 'Apply the error state and set `aria-invalid`.',
+      description: 'Show the error border and set `aria-invalid`.',
     },
   ],
   tokens: [
-    { name: '--hl-border', description: 'Resting border color.' },
-    { name: '--hl-ring', description: 'Focus ring color.' },
+    { name: '--hl-border-strong', description: 'Border at rest.' },
+    { name: '--hl-ring', description: 'Border when focused.' },
+    { name: '--hl-focus-shadow', description: 'Halo when focused.' },
+    { name: '--hl-danger', description: 'Border when invalid.' },
     { name: '--hl-radius-md', description: 'Corner radius.' },
     { name: '--hl-control-height-md', description: 'Default height.' },
   ],
   a11y: [
-    'A native `<input>`, so labels, autofill, and constraint validation behave normally.',
-    'Pair `invalid` with a visible message and `aria-describedby` for the best screen-reader experience.',
-    'Focus is shown with the shared `--hl-ring` token, never removed.',
+    'Every input needs a label. The easiest way to get one, along with help and error text, is [Field](/components/field).',
+    "Placeholder text disappears as soon as someone types, so don't use it as the label.",
+    'The error border appears for `aria-invalid="true"`, so the look and the announcement can\'t drift apart.',
   ],
-  related: ['textarea', 'select', 'field', 'combobox'],
+  related: ['field', 'textarea', 'select', 'combobox'],
 };

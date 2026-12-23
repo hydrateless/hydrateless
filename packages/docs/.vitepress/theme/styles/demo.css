@@ -132,6 +132,27 @@
   display: block;
 }
 
+.hl-demo-stage.is-stack {
+  flex-direction: column;
+}
+
+/* Demo links with no component class get the style a site would give them. */
+.hl-demo-frame .hl-demo-preview .hl-demo-stage a:not([class], .hl-toc a, .hl-breadcrumb a) {
+  color: var(--hl-primary);
+  text-underline-offset: 0.2em;
+}
+
+.hl-demo-frame .hl-demo-preview .hl-demo-stage article > * + :is(h2, h3) {
+  margin-block-start: 1.1rem;
+}
+
+.hl-demo-stage.is-split {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  align-items: start;
+  gap: 2rem;
+}
+
 /* Isolate live Hydrateless markup from VitePress's unlayered content styles.
    The library ships entirely inside @layer, so any unlayered host rule (such
    as `button { background: transparent }`) would beat it. `revert-layer` drops

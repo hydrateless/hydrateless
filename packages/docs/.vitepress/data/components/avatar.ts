@@ -1,15 +1,14 @@
 import type { ComponentDoc } from '../types';
-import { attr } from './_util';
+import { snippets, unless } from './_util';
 
 export const avatar: ComponentDoc = {
   slug: 'avatar',
   name: 'Avatar',
   category: 'Data Display',
   importName: 'Avatar',
-  summary: 'A user image with a graceful text fallback.',
-  description: 'A user image with a graceful text fallback. CSS-only.',
-  status: 'stable',
-  cssOnly: true,
+  summary: 'A picture of a person, or their initials.',
+  description:
+    "A picture of a person or team, or their initials when there isn't one. The framework components also switch to the initials when an image fails to load.",
   cssFile: 'avatar.css',
   demos: [
     {
@@ -22,7 +21,7 @@ export const avatar: ComponentDoc = {
           type: 'select',
           label: 'Size',
           options: ['xs', 'sm', 'md', 'lg', 'xl'],
-          default: 'md',
+          default: 'lg',
         },
         {
           id: 'shape',
@@ -33,56 +32,83 @@ export const avatar: ComponentDoc = {
         },
       ],
       render: (v) => {
-        const size = v.size !== 'md' ? attr('data-hl-size', v.size) : '';
-        const shape = v.shape === 'square' ? attr('data-hl-shape', 'square') : '';
-        return `<span class="hl-avatar"${size}${shape}><img src="../avatars/ada.svg" alt="Ada" /></span>
-<span class="hl-avatar"${size}${shape}>AL</span>`;
+        const options = `${unless('md', 'data-hl-size', v.size)}${unless('circle', 'data-hl-shape', v.shape)}`;
+        return `<span class="hl-avatar"${options}><img src="/avatars/ada.svg" alt="Ada Lovelace" /></span>
+<span class="hl-avatar"${options} role="img" aria-label="Alan Turing">AT</span>`;
       },
-      code: {
-        react: (v) =>
-          `import { Avatar } from '@hydrateless/react';\n\n<>\n  <Avatar size="${v.size}" shape="${v.shape}" src="../avatars/ada.svg" alt="Ada" />\n  <Avatar size="${v.size}" shape="${v.shape}">AL</Avatar>\n</>`,
-        vue: (v) =>
-          `<script setup>\nimport { Avatar } from '@hydrateless/vue';\n</script>\n\n<template>\n  <Avatar size="${v.size}" shape="${v.shape}" src="../avatars/ada.svg" alt="Ada" />\n  <Avatar size="${v.size}" shape="${v.shape}">AL</Avatar>\n</template>`,
-        svelte: (v) =>
-          `<script>\n  import { Avatar } from '@hydrateless/svelte';\n</script>\n\n<Avatar size="${v.size}" shape="${v.shape}" src="../avatars/ada.svg" alt="Ada" />\n<Avatar size="${v.size}" shape="${v.shape}">AL</Avatar>`,
-      },
+      code: snippets({
+        use: ['Avatar'],
+        markup: (v) => {
+          const options = `${unless('md', 'size', v.size)}${unless('circle', 'shape', v.shape)}`;
+          return `<Avatar src="/avatars/ada.svg" alt="Ada Lovelace"${options}>AL</Avatar>
+<Avatar role="img" aria-label="Alan Turing"${options}>AT</Avatar>`;
+        },
+      }),
     },
     {
       id: 'group',
       title: 'Avatar group',
-      description: 'Overlap several avatars with a group wrapper.',
+      description: 'Overlap a few avatars, and count the rest.',
       layout: 'center',
       render: () =>
         `<div class="hl-avatar-group">
-  <span class="hl-avatar"><img src="../avatars/grace.svg" alt="Grace" /></span>
-  <span class="hl-avatar"><img src="../avatars/alan.svg" alt="Alan" /></span>
-  <span class="hl-avatar"><img src="../avatars/edsger.svg" alt="Edsger" /></span>
-  <span class="hl-avatar">+3</span>
+  <span class="hl-avatar"><img src="/avatars/grace.svg" alt="Grace Hopper" /></span>
+  <span class="hl-avatar"><img src="/avatars/alan.svg" alt="Alan Turing" /></span>
+  <span class="hl-avatar"><img src="/avatars/edsger.svg" alt="Edsger Dijkstra" /></span>
+  <span class="hl-avatar" role="img" aria-label="Three more people">+3</span>
 </div>`,
+      code: snippets({
+        use: ['Avatar', 'AvatarGroup'],
+        markup: () =>
+          `<AvatarGroup>
+  <Avatar src="/avatars/grace.svg" alt="Grace Hopper">GH</Avatar>
+  <Avatar src="/avatars/alan.svg" alt="Alan Turing">AT</Avatar>
+  <Avatar src="/avatars/edsger.svg" alt="Edsger Dijkstra">ED</Avatar>
+  <Avatar role="img" aria-label="Three more people">+3</Avatar>
+</AvatarGroup>`,
+      }),
     },
   ],
   props: [
-    { name: 'src', type: 'string', description: 'Image URL; falls back to children when missing.' },
+    {
+      name: 'src',
+      type: 'string',
+      description: "The image. If it's missing or fails to load, the content shows instead.",
+    },
+    {
+      name: 'alt',
+      type: 'string',
+      default: `''`,
+      description: 'Who or what is in the image.',
+    },
+    {
+      name: 'fallback',
+      type: 'ReactNode',
+      only: ['react'],
+      description: 'Another way to pass the initials. Children work too.',
+    },
     {
       name: 'size',
       type: `'xs' | 'sm' | 'md' | 'lg' | 'xl'`,
       default: `'md'`,
-      description: 'Diameter.',
+      description: 'Width and height.',
     },
     {
       name: 'shape',
       type: `'circle' | 'square'`,
       default: `'circle'`,
-      description: 'Avatar shape.',
+      description: 'Circles suit people. Squares suit teams and projects.',
     },
   ],
   tokens: [
-    { name: '--hl-surface-3', description: 'Fallback background.' },
-    { name: '--hl-radius-full', description: 'Circle radius.' },
+    { name: '--hl-surface-3', description: 'Background behind initials.' },
+    { name: '--hl-fg', description: 'Initials.' },
+    { name: '--hl-radius-full', description: 'Corner radius of a circle.' },
+    { name: '--hl-radius-lg', description: 'Corner radius of a square.' },
   ],
   a11y: [
-    'Always give the `<img>` a meaningful `alt`, or empty `alt=""` when purely decorative.',
-    'Text fallbacks (initials) inherit the surrounding contrast tokens.',
+    "When the name is already next to the picture, use an empty `alt` so it isn't read twice.",
+    'Initials on their own don\'t say much. Give them a name with `role="img"` and an `aria-label`.',
   ],
   related: ['badge', 'card', 'skeleton'],
 };

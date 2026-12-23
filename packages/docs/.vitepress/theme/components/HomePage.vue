@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { withBase } from 'vitepress';
 import { FRAMEWORKS, FRAMEWORK_LANGS, useFramework } from '../../shared/framework';
+import { tidy } from '../../shared/tidy';
 import { usePackageManager } from '../../shared/package-manager';
 import { componentCount, componentsByCategory, getComponent } from '../../data/registry';
 import { data as metrics } from '../../data/metrics.data';
@@ -24,7 +25,7 @@ const install = computed(
 
 const { framework } = useFramework();
 const modal = getComponent('modal')!.demos[0];
-const snippet = computed(() => (modal.code?.[framework.value] ?? modal.render)({}));
+const snippet = computed(() => tidy((modal.code?.[framework.value] ?? modal.render)({})));
 
 const INKS = [
   { name: 'Cobalt', theme: {} },

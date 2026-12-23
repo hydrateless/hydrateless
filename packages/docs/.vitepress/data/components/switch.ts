@@ -1,59 +1,50 @@
 import type { ComponentDoc } from '../types';
-import { attr, escapeHtml } from './_util';
+import { attr, checkedProps, escapeHtml, snippets } from './_util';
 
 export const switchToggle: ComponentDoc = {
   slug: 'switch',
   name: 'Switch',
   category: 'Forms',
   importName: 'Switch',
-  summary: 'A toggle built on a native checkbox with role="switch".',
+  summary: 'An on/off toggle built on a native checkbox.',
   description:
-    'A toggle switch built on a native checkbox with `role="switch"`. Because it is a real checkbox, it participates in forms, supports `:checked`, `:focus-visible`, and the Space key, and is announced correctly by assistive technology. No JavaScript.',
-  status: 'stable',
-  cssOnly: true,
+    'A native checkbox that looks and announces itself like a switch. Use it for settings that take effect right away, and a [checkbox](/components/checkbox) for choices that wait for a submit button.',
   native: '<input type="checkbox">',
   cssFile: 'switch.css',
   demos: [
     {
       id: 'playground',
       title: 'Playground',
-      layout: 'column',
+      layout: 'center',
       knobs: [
+        { id: 'label', type: 'text', label: 'Label', default: 'Enable notifications' },
         { id: 'checked', type: 'boolean', label: 'Checked', default: true },
         { id: 'disabled', type: 'boolean', label: 'Disabled', default: false },
-        { id: 'label', type: 'text', label: 'Label', default: 'Enable notifications' },
       ],
       render: (v) =>
         `<label class="hl-switch">
   <input type="checkbox" role="switch"${attr('checked', v.checked)}${attr('disabled', v.disabled)} />
-  ${escapeHtml(v.label)}
+  <span>${escapeHtml(v.label)}</span>
 </label>`,
-      code: {
-        react: (v) =>
-          `import { Switch } from '@hydrateless/react';\n\n<Switch${v.checked ? ' defaultChecked' : ''}${v.disabled ? ' disabled' : ''}>${escapeHtml(v.label)}</Switch>`,
-        vue: (v) =>
-          `<script setup>\nimport { ref } from 'vue';\nimport { Switch } from '@hydrateless/vue';\nconst checked = ref(${v.checked});\n</script>\n\n<template>\n  <Switch v-model="checked"${v.disabled ? ' disabled' : ''}>${escapeHtml(v.label)}</Switch>\n</template>`,
-        svelte: (v) =>
-          `<script>\n  import { Switch } from '@hydrateless/svelte';\n  let checked = $state(${v.checked});\n</script>\n\n<Switch bind:checked${v.disabled ? ' disabled' : ''}>${escapeHtml(v.label)}</Switch>`,
-      },
+      code: snippets({
+        use: ['Switch'],
+        model: { prop: 'checked', as: 'enabled', initial: (v) => String(v.checked) },
+        markup: (v) =>
+          `<Switch $model${attr('disabled', v.disabled)}>${escapeHtml(v.label)}</Switch>`,
+      }),
     },
   ],
-  props: [
-    {
-      name: 'checked',
-      type: 'boolean',
-      description:
-        'Controlled state; pair with the native `onChange` in React (Vue: `v-model`, Svelte: `bind:checked`).',
-    },
-    { name: 'defaultChecked', type: 'boolean', description: 'Initial state (uncontrolled).' },
-  ],
+  props: checkedProps,
   tokens: [
-    { name: '--hl-primary', description: 'Track color when on.' },
-    { name: '--hl-border', description: 'Track color when off.' },
+    { name: '--hl-primary', description: 'Track when on.' },
+    { name: '--hl-border-strong', description: 'Track when off.' },
+    { name: '--hl-surface', description: 'Thumb.' },
+    { name: '--hl-focus-ring', description: 'Focus outline.' },
   ],
   a11y: [
-    '`role="switch"` makes assistive tech announce "on/off" rather than "checked".',
-    'A native checkbox underneath keeps Space toggling and form submission.',
+    'With `role="switch"`, screen readers say "on" and "off" instead of "checked" and "not checked."',
+    'Write the label as the thing being controlled, such as "Notifications." It shouldn\'t change with the state.',
   ],
-  related: ['checkbox', 'field'],
+  keyboard: [{ keys: 'Space', action: 'Turn it on or off.' }],
+  related: ['checkbox', 'segmented-control', 'field'],
 };

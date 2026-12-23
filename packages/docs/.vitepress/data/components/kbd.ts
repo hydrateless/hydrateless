@@ -1,38 +1,39 @@
 import type { ComponentDoc } from '../types';
+import { snippets } from './_util';
 
 export const kbd: ComponentDoc = {
   slug: 'kbd',
   name: 'Kbd',
   category: 'Data Display',
   importName: 'Kbd',
-  summary: 'A styled keyboard key for documenting shortcuts.',
-  description:
-    'A styled keyboard key for documenting shortcuts, built on the native `<kbd>` element. CSS-only.',
-  status: 'stable',
-  cssOnly: true,
+  summary: 'A key on the keyboard.',
+  description: 'A native `<kbd>` element drawn as a key, for showing shortcuts.',
   native: '<kbd>',
   cssFile: 'kbd.css',
   demos: [
     {
       id: 'default',
-      title: 'Kbd',
+      title: 'A shortcut',
+      description: 'Use one element per key.',
       layout: 'center',
-      render: () => `<kbd class="hl-kbd">⌘</kbd> <kbd class="hl-kbd">K</kbd>`,
-      code: {
-        react: () =>
-          `import { Kbd } from '@hydrateless/react';\n\n<>\n  <Kbd>⌘</Kbd> <Kbd>K</Kbd>\n</>`,
-        vue: () =>
-          `<script setup>\nimport { Kbd } from '@hydrateless/vue';\n</script>\n\n<template><Kbd>⌘</Kbd> <Kbd>K</Kbd></template>`,
-        svelte: () =>
-          `<script>\n  import { Kbd } from '@hydrateless/svelte';\n</script>\n\n<Kbd>⌘</Kbd> <Kbd>K</Kbd>`,
-      },
+      render: () =>
+        `<span><kbd class="hl-kbd">Ctrl</kbd> + <kbd class="hl-kbd">Shift</kbd> + <kbd class="hl-kbd">P</kbd></span>`,
+      code: snippets({
+        use: ['Kbd'],
+        markup: () => `<span>
+  <Kbd>Ctrl</Kbd> + <Kbd>Shift</Kbd> + <Kbd>P</Kbd>
+</span>`,
+      }),
     },
   ],
   tokens: [
-    { name: '--hl-surface', description: 'Key background.' },
-    { name: '--hl-border', description: 'Key border and bottom edge.' },
+    { name: '--hl-surface-2', description: 'Key background.' },
+    { name: '--hl-border-strong', description: 'Key border.' },
     { name: '--hl-radius-sm', description: 'Corner radius.' },
+    { name: '--hl-font-mono', description: 'Font.' },
   ],
-  a11y: ['Use real `<kbd>` elements so shortcuts are semantic, not just styled text.'],
+  a11y: [
+    "Symbols such as ⌘ and ⇧ aren't read reliably. Write the name of the key, or add it with an `aria-label` on the element around the shortcut.",
+  ],
   related: ['command-palette', 'tooltip'],
 };

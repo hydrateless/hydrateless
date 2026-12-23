@@ -1,22 +1,17 @@
 import type { ComponentDoc } from '../types';
-import { str } from './_util';
+import { attr, snippets, str, unless } from './_util';
 
 export const alert: ComponentDoc = {
   slug: 'alert',
   name: 'Alert',
   category: 'Feedback',
   importName: 'Alert',
-  summary: 'A short, prominent message with an intent color.',
+  summary: 'A message that stays on the page.',
   description:
-    'A short, prominent message with an intent color and optional title. Use `role="alert"` so assistive technology announces it. The alert itself is CSS-only; add `data-hl-alert` and a `data-hl-dismiss` button and the optional enhancer makes it dismissible with an exit transition and an `hl:open-change` event.',
-  status: 'stable',
-  cssOnly: true,
+    'A message about the page or something that just happened. It stays in place, unlike a [Toast](/components/toast). The optional enhancer makes it dismissible.',
+  withoutJs: 'Everything but dismissing',
   cssFile: 'alert.css',
-  enhancer: {
-    fn: 'enhanceAlert',
-    subpath: '@hydrateless/enhancers/alert',
-    signature: 'enhanceAlert(container, { defaultOpen, onOpenChange })',
-  },
+  enhancer: { fn: 'enhanceAlert', subpath: '@hydrateless/enhancers/alert' },
   demos: [
     {
       id: 'playground',
@@ -28,38 +23,36 @@ export const alert: ComponentDoc = {
           type: 'select',
           label: 'Intent',
           options: ['info', 'success', 'warning', 'danger', 'neutral'],
-          default: 'info',
+          default: 'warning',
         },
-        { id: 'title', type: 'text', label: 'Title', default: 'Heads up' },
-        { id: 'body', type: 'text', label: 'Body', default: 'Your trial ends soon.' },
+        { id: 'title', type: 'text', label: 'Title', default: 'Your trial ends Friday' },
+        { id: 'body', type: 'text', label: 'Body', default: 'Pick a plan to keep your projects.' },
       ],
       render: (v) =>
-        `<div class="hl-alert" role="alert" data-hl-intent="${v.intent}" style="width:100%">
-  <div class="hl-alert-body">
-    ${v.title ? `<p class="hl-alert-title">${str(v, 'title')}</p>` : ''}
+        `<div class="hl-alert" role="status"${unless('info', 'data-hl-intent', v.intent)}>
+  <div class="hl-alert-body">${v.title ? `\n    <p class="hl-alert-title">${str(v, 'title')}</p>` : ''}
     <p>${str(v, 'body')}</p>
   </div>
 </div>`,
-      code: {
-        react: (v) =>
-          `import { Alert } from '@hydrateless/react';\n\n<Alert intent="${v.intent}" title="${str(v, 'title')}">\n  ${str(v, 'body')}\n</Alert>`,
-        vue: (v) =>
-          `<script setup>\nimport { Alert } from '@hydrateless/vue';\n</script>\n\n<template>\n  <Alert intent="${v.intent}" title="${str(v, 'title')}">${str(v, 'body')}</Alert>\n</template>`,
-        svelte: (v) =>
-          `<script>\n  import { Alert } from '@hydrateless/svelte';\n</script>\n\n<Alert intent="${v.intent}" title="${str(v, 'title')}">${str(v, 'body')}</Alert>`,
-      },
+      code: snippets({
+        use: ['Alert'],
+        markup: (v) =>
+          `<Alert role="status"${unless('info', 'intent', v.intent)}${attr('title', v.title)}>
+  ${str(v, 'body')}
+</Alert>`,
+      }),
     },
     {
       id: 'dismissible',
       title: 'Dismissible',
       description:
-        'A `data-hl-dismiss` button inside a `data-hl-alert` hides the alert. The enhancer waits for the CSS exit transition before setting `hidden`, so the alert fades out instead of vanishing.',
+        "Add `data-hl-alert`, and a button with `data-hl-dismiss` inside it. The framework components don't include this. In an app, stop rendering the `Alert` instead.",
       layout: 'fill',
       render: () =>
-        `<div class="hl-alert" role="status" data-hl-intent="success" data-hl-alert style="width:100%">
+        `<div class="hl-alert" role="status" data-hl-intent="success" data-hl-alert>
   <div class="hl-alert-body">
-    <p class="hl-alert-title">Saved</p>
-    <p>Your changes are live.</p>
+    <p class="hl-alert-title">Changes saved</p>
+    <p>They're live for everyone.</p>
   </div>
   <button type="button" data-hl-dismiss aria-label="Dismiss"></button>
 </div>`,
@@ -69,29 +62,47 @@ export const alert: ComponentDoc = {
     {
       name: 'intent',
       type: `'info' | 'success' | 'warning' | 'danger' | 'neutral'`,
-      default: `'neutral'`,
-      description: 'Color and default icon.',
+      default: `'info'`,
+      description: 'The color, by meaning.',
     },
-    { name: 'title', type: 'string', description: 'Optional bold heading above the body.' },
+    {
+      name: 'title',
+      type: 'string',
+      description: 'A bold line above the message. In React, it can be any node.',
+    },
+    {
+      name: 'icon',
+      type: 'ReactNode',
+      only: ['react'],
+      description:
+        "An SVG before the text. It takes the color of the intent. In Vue it's a slot, and in Svelte it's a snippet.",
+    },
+    {
+      name: 'role',
+      type: 'string',
+      default: `'alert'`,
+      description:
+        'How urgently screen readers announce the message. Use `status` when it can wait its turn.',
+    },
   ],
   events: [
     {
       name: 'hl:open-change',
       detail: '{ open: boolean }',
-      description:
-        'Fires after an enhanced alert is dismissed or shown again (also the `onOpenChange` callback).',
+      description: 'A `data-hl-alert` was dismissed or shown again.',
     },
   ],
   tokens: [
-    {
-      name: '--hl-info',
-      description: 'Accent for the info intent (and the success/warning/danger equivalents).',
-    },
+    { name: '--hl-info', description: 'Stripe and icon. Each intent has its own.' },
+    { name: '--hl-info-subtle', description: 'Background.' },
+    { name: '--hl-info-subtle-fg', description: 'Text.' },
     { name: '--hl-radius-md', description: 'Corner radius.' },
   ],
   a11y: [
-    '`role="alert"` makes screen readers announce the message immediately.',
-    'A leading `<svg>` is automatically tinted to match the intent.',
+    'Use `role="alert"` for problems, since it interrupts whatever a screen reader is saying. Use `role="status"` for everything else.',
+    'Both roles announce messages that appear after the page loads. One that was there from the start gets read like any other text.',
+    "Color alone doesn't carry the meaning, so say it in the text too.",
   ],
+  keyboard: [{ keys: 'Enter / Space', action: 'On the dismiss button, dismiss the alert.' }],
   related: ['toast', 'badge'],
 };

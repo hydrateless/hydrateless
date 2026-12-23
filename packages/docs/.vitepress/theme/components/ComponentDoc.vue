@@ -63,7 +63,7 @@ const usage = computed(() => {
         <div>
           <dt>JavaScript</dt>
           <dd v-if="enhancer">
-            {{ formatBytes(metrics.js[enhancer.name]) }}, optional
+            {{ formatBytes(metrics.js[enhancer.name]) }}{{ doc.needsJs ? '' : ', optional' }}
             <small
               ><a href="#javascript">{{ enhancer.fn }}</a></small
             >
@@ -78,7 +78,7 @@ const usage = computed(() => {
         </div>
         <div>
           <dt>Without JavaScript</dt>
-          <dd>{{ doc.cssOnly || !enhancer ? 'Everything works' : 'Basics work' }}</dd>
+          <dd>{{ doc.withoutJs ?? 'Everything works' }}</dd>
         </div>
       </dl>
     </header>

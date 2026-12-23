@@ -1,23 +1,18 @@
 import type { ComponentDoc } from '../types';
-import { attr } from './_util';
+import { snippets, unless, valueProps } from './_util';
 
 export const segmentedControl: ComponentDoc = {
   slug: 'segmented-control',
   name: 'Segmented Control',
   category: 'Forms',
   importName: 'SegmentedControl',
-  summary: 'A compact single-select built on native radios.',
+  summary: 'A compact way to pick one of a few options.',
   description:
-    'A compact single-select control built on native radios under `role="radiogroup"`. The radios give you keyboard navigation and form semantics for free. No JavaScript. Add `data-hl-segmented` and the optional enhancer reports the selection; with `<button>` segments instead of radios it also applies the radio-group pattern (`role="radio"`, `aria-checked`, a roving tab stop, and arrow keys).',
-  status: 'stable',
-  cssOnly: true,
+    'A row of native radios drawn as one control. It suits two to five short options, such as switching between views. The optional enhancer gives plain buttons the same behavior.',
+  withoutJs: 'Everything, when built with radios',
   native: '<input type="radio">',
   cssFile: 'segmented-control.css',
-  enhancer: {
-    fn: 'enhanceSegmented',
-    subpath: '@hydrateless/enhancers/segmented',
-    signature: 'enhanceSegmented(container, { defaultValue, onValueChange })',
-  },
+  enhancer: { fn: 'enhanceSegmented', subpath: '@hydrateless/enhancers/segmented' },
   demos: [
     {
       id: 'playground',
@@ -27,25 +22,28 @@ export const segmentedControl: ComponentDoc = {
         { id: 'size', type: 'select', label: 'Size', options: ['sm', 'md', 'lg'], default: 'md' },
       ],
       render: (v) =>
-        `<div class="hl-segmented" role="radiogroup" aria-label="View"${v.size !== 'md' ? attr('data-hl-size', v.size) : ''}>
-  <label class="hl-segmented-item"><input type="radio" name="view-demo" checked /><span>List</span></label>
-  <label class="hl-segmented-item"><input type="radio" name="view-demo" /><span>Board</span></label>
-  <label class="hl-segmented-item"><input type="radio" name="view-demo" /><span>Calendar</span></label>
+        `<div class="hl-segmented" role="radiogroup" aria-label="View"${unless('md', 'data-hl-size', v.size)}>
+  <label class="hl-segmented-item"><input type="radio" name="view" value="list" checked /><span>List</span></label>
+  <label class="hl-segmented-item"><input type="radio" name="view" value="board" /><span>Board</span></label>
+  <label class="hl-segmented-item"><input type="radio" name="view" value="calendar" /><span>Calendar</span></label>
 </div>`,
-      code: {
-        react: (v) =>
-          `import { SegmentedControl } from '@hydrateless/react';\n\n<SegmentedControl aria-label="View" size="${v.size}"\n  options={[\n    { label: 'List', value: 'list' },\n    { label: 'Board', value: 'board' },\n  ]}\n  defaultValue="list"\n/>`,
-        vue: (v) =>
-          `<script setup>\nimport { ref } from 'vue';\nimport { SegmentedControl } from '@hydrateless/vue';\nconst value = ref('list');\nconst options = [\n  { label: 'List', value: 'list' },\n  { label: 'Board', value: 'board' },\n];\n</script>\n\n<template>\n  <SegmentedControl aria-label="View" size="${v.size}" v-model="value" :options="options" />\n</template>`,
-        svelte: (v) =>
-          `<script>\n  import { SegmentedControl } from '@hydrateless/svelte';\n  let value = $state('list');\n  const options = [\n    { label: 'List', value: 'list' },\n    { label: 'Board', value: 'board' },\n  ];\n</script>\n\n<SegmentedControl aria-label="View" size="${v.size}" bind:value {options} />`,
-      },
+      code: snippets({
+        use: ['SegmentedControl'],
+        model: { prop: 'value', as: 'view', initial: `'list'` },
+        script: `const options = [
+  { label: 'List', value: 'list' },
+  { label: 'Board', value: 'board' },
+  { label: 'Calendar', value: 'calendar' },
+];`,
+        markup: (v) =>
+          `<SegmentedControl $model options={options} aria-label="View"${unless('md', 'size', v.size)} />`,
+      }),
     },
     {
       id: 'buttons',
       title: 'Button segments',
       description:
-        'When the control drives a view rather than a form value, plain buttons avoid a stray form field. The enhancer turns them into an APG radio group: one tab stop, arrow keys move the selection, and `aria-checked` marks the active segment. `data-hl-value` supplies the value.',
+        "If the control changes the page and isn't part of a form, you can use buttons instead of radios. The enhancer gives them radio group semantics and arrow keys. `data-hl-value` names each option.",
       layout: 'center',
       render: () =>
         `<div class="hl-segmented" data-hl-segmented aria-label="Density">
@@ -58,25 +56,27 @@ export const segmentedControl: ComponentDoc = {
   props: [
     {
       name: 'options',
-      type: '{ label: string; value: string }[]',
-      description: 'The selectable segments.',
+      type: '{ label: string; value: string; disabled?: boolean }[]',
+      required: true,
+      description: 'The segments, in order. In React, a label can be any node.',
     },
-    { name: 'value', type: 'string', description: 'Controlled value; pair with `onValueChange`.' },
-    {
-      name: 'defaultValue',
+    ...valueProps({
       type: 'string',
-      description: 'Uncontrolled initially selected value. Defaults to the first option.',
-    },
+      what: 'The selected value',
+      initial: 'The option selected at first. Without it, the first option is.',
+      change: 'Called with the new value when the selection changes.',
+    }),
     {
-      name: 'onValueChange',
-      type: '(value: string) => void',
-      description: 'Called with the selected value (Vue: `v-model`, Svelte: `bind:value`).',
+      name: 'name',
+      type: 'string',
+      default: 'Generated',
+      description: 'The form field name shared by the radios.',
     },
     {
       name: 'size',
       type: `'sm' | 'md' | 'lg'`,
       default: `'md'`,
-      description: 'Control height and font size.',
+      description: 'Padding and font size.',
     },
   ],
   events: [
@@ -84,18 +84,25 @@ export const segmentedControl: ComponentDoc = {
       name: 'hl:change',
       detail: '{ value: string }',
       description:
-        'Fires from an enhanced control with the selected value after every change (also the `onValueChange` callback).',
+        "The selection changed in `data-hl-segmented` markup. The framework components use native radios and don't emit it.",
     },
   ],
   tokens: [
     { name: '--hl-surface-2', description: 'Track background.' },
-    { name: '--hl-surface', description: 'Selected segment background.' },
-    { name: '--hl-radius-md', description: 'Corner radius.' },
+    { name: '--hl-surface', description: 'Selected segment.' },
+    { name: '--hl-fg-muted', description: 'Text of the other segments.' },
+    { name: '--hl-radius-lg', description: 'Corner radius of the track.' },
+    { name: '--hl-radius-md', description: 'Corner radius of a segment.' },
   ],
   a11y: [
-    'Native radios share a `name`, so only one segment can be selected at a time.',
-    'Arrow keys move the selection, matching the radio group pattern.',
-    'Button segments get the same pattern from the enhancer: `role="radio"`, `aria-checked`, and a single roving tab stop.',
+    'Name the group with an `aria-label` that says what the options control.',
+    'To show and hide panels of content, use [Tabs](/components/tabs). They tell screen readers which panel belongs to which option.',
   ],
-  related: ['radio-group', 'tabs'],
+  keyboard: [
+    { keys: 'Tab', action: 'Move to the selected segment, then out of the group.' },
+    { keys: 'Right / Down', action: 'Select the next segment.' },
+    { keys: 'Left / Up', action: 'Select the previous segment.' },
+    { keys: 'Home / End', action: 'Select the first or last segment (enhanced buttons only).' },
+  ],
+  related: ['radio-group', 'tabs', 'switch'],
 };

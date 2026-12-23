@@ -1,83 +1,83 @@
 import type { ComponentDoc } from '../types';
-import { str } from './_util';
+import { attr, inputValueProps, snippets } from './_util';
 
 export const slider: ComponentDoc = {
   slug: 'slider',
   name: 'Slider',
   category: 'Forms',
   importName: 'Slider',
-  summary: 'A range slider on a native input[type=range].',
+  summary: 'A native range input, with an optional live readout.',
   description:
-    'A range slider styled with the `hl-slider` primitive. It is a native `<input type="range">`, so keyboard support, step increments, and form values all come built in. No JavaScript. Wrap it in `data-hl-slider` with an `<output>` and the optional enhancer keeps the readout, `aria-valuetext`, and the filled track in sync.',
-  status: 'stable',
-  cssOnly: true,
+    'A native range input with matching track and thumb styles. The optional enhancer keeps a visible readout, the screen reader value, and the filled part of the track in sync.',
+  withoutJs: 'Everything but the live readout',
   native: '<input type="range">',
   cssFile: 'slider.css',
-  enhancer: {
-    fn: 'enhanceSlider',
-    subpath: '@hydrateless/enhancers/slider',
-    signature: 'enhanceSlider(container, { defaultValue, unit, format, onValueChange })',
-  },
+  enhancer: { fn: 'enhanceSlider', subpath: '@hydrateless/enhancers/slider' },
   demos: [
     {
       id: 'playground',
       title: 'Playground',
-      layout: 'fill',
+      layout: 'column',
       knobs: [
         { id: 'value', type: 'number', label: 'Value', default: 50, min: 0, max: 100, step: 1 },
         { id: 'disabled', type: 'boolean', label: 'Disabled', default: false },
       ],
       render: (v) =>
-        `<input aria-label="Value" type="range" class="hl-slider" min="0" max="100" value="${str(v, 'value', '50')}"${v.disabled ? ' disabled' : ''} style="width:100%" />`,
-      code: {
-        react: (v) =>
-          `import { Slider } from '@hydrateless/react';\n\n<Slider aria-label="Value"${v.disabled ? ' disabled' : ''} min={0} max={100} defaultValue={${v.value}} />`,
-        vue: (v) =>
-          `<script setup>\nimport { ref } from 'vue';\nimport { Slider } from '@hydrateless/vue';\nconst value = ref(${v.value});\n</script>\n\n<template>\n  <Slider aria-label="Value"${v.disabled ? ' disabled' : ''} v-model="value" min="0" max="100" />\n</template>`,
-        svelte: (v) =>
-          `<script>\n  import { Slider } from '@hydrateless/svelte';\n  let value = $state(${v.value});\n</script>\n\n<Slider aria-label="Value"${v.disabled ? ' disabled' : ''} bind:value min={0} max={100} />`,
-      },
+        `<input class="hl-slider" type="range" min="0" max="100" value="${v.value}" aria-label="Volume"${attr('disabled', v.disabled)} />`,
+      code: snippets({
+        use: ['Slider'],
+        model: { prop: 'value', as: 'volume', initial: (v) => String(v.value) },
+        markup: (v) =>
+          `<Slider $model min={0} max={100} aria-label="Volume"${attr('disabled', v.disabled)} />`,
+      }),
     },
     {
       id: 'output',
-      title: 'With a live readout',
+      title: 'Live readout',
       description:
-        'The enhancer writes the formatted value to the `<output>` and to `aria-valuetext` on every change, and publishes `--hl-slider-progress` so the track fills up to the thumb in every engine. `data-hl-unit` adds a suffix without any script.',
-      layout: 'fill',
+        'Put the input and an `<output>` in a `data-hl-slider` wrapper. The enhancer writes the value to both on every move, and `data-hl-unit` adds the suffix.',
+      layout: 'column',
       render: () =>
-        `<label class="hl-label" for="volume-demo">Volume</label>
-<div class="hl-slider-group" data-hl-slider data-hl-unit="%" style="width:100%">
-  <input type="range" class="hl-slider" id="volume-demo" min="0" max="100" value="35" />
-  <output for="volume-demo">35%</output>
+        `<label class="hl-label" for="volume">Volume</label>
+<div class="hl-slider-group" data-hl-slider data-hl-unit="%">
+  <input class="hl-slider" type="range" id="volume" min="0" max="100" value="35" />
+  <output for="volume">35%</output>
 </div>`,
     },
   ],
   props: [
-    { name: 'min', type: 'number', default: '0', description: 'Minimum value.' },
-    { name: 'max', type: 'number', default: '100', description: 'Maximum value.' },
-    {
-      name: 'value',
-      type: 'number',
-      description:
-        'Controlled value; pair with the native `onChange` in React (Vue: `v-model`, Svelte: `bind:value`).',
-    },
+    ...inputValueProps('number | string'),
+    { name: 'min', type: 'number', default: '0', description: 'The lowest value.' },
+    { name: 'max', type: 'number', default: '100', description: 'The highest value.' },
+    { name: 'step', type: 'number', default: '1', description: 'The distance between values.' },
   ],
   events: [
     {
       name: 'hl:change',
       detail: '{ value: number }',
-      description:
-        'Fires from an enhanced slider with the numeric value on every `input` (also the `onValueChange` callback).',
+      description: 'An enhanced slider moved. It fires on every input, not only on release.',
     },
   ],
   tokens: [
-    { name: '--hl-primary', description: 'Filled track and thumb color.' },
-    { name: '--hl-surface-3', description: 'Empty track color.' },
+    { name: '--hl-primary', description: 'Thumb and the filled part of the track.' },
+    { name: '--hl-surface-3', description: 'The rest of the track.' },
+    { name: '--hl-focus-shadow', description: 'Halo around the focused thumb.' },
+    {
+      name: '--hl-slider-progress',
+      description:
+        'How far the fill reaches, as a percentage. The enhancer sets it. Firefox fills the track by itself.',
+    },
   ],
   a11y: [
-    'A native range input exposes value, min, max, and step to assistive tech.',
-    'Arrow keys, Home, End, and Page Up/Down all adjust the value natively.',
-    'With the enhancer, `aria-valuetext` carries the formatted value and unit so "35%" is announced instead of "35".',
+    'The browser exposes the value, minimum, maximum, and step.',
+    'When the number needs a unit, use the enhancer. It sets `aria-valuetext`, so a screen reader says "35%" and not just "35."',
+    'Sliders are hard to set to an exact value. If precision matters, offer a number input too.',
   ],
-  related: ['progress', 'field'],
+  keyboard: [
+    { keys: 'Up / Right', action: 'Raise the value by one step.' },
+    { keys: 'Down / Left', action: 'Lower the value by one step.' },
+    { keys: 'PageUp / PageDown', action: 'Move by a larger step.' },
+    { keys: 'Home / End', action: 'Jump to the minimum or maximum.' },
+  ],
+  related: ['progress', 'input', 'field'],
 };

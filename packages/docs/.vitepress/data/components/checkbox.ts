@@ -1,107 +1,89 @@
 import type { ComponentDoc } from '../types';
+import { attr, checkedProps, escapeHtml, snippets } from './_util';
 
 export const checkbox: ComponentDoc = {
   slug: 'checkbox',
   name: 'Checkbox',
   category: 'Forms',
   importName: 'Checkbox',
-  summary: 'A label-wrapped checkbox on a native input.',
+  summary: 'A native checkbox, alone or in a group with select all.',
   description:
-    'A checkbox built on a native `<input type="checkbox">`, label-wrapped for a larger hit target. It keeps `:checked`, `:focus-visible`, the Space key, and form participation, with no JavaScript. Wrap several in a `data-hl-checkbox-group` and the optional enhancer adds a select-all box with a real `indeterminate` state and reports the checked values.',
-  status: 'stable',
-  cssOnly: true,
+    'A native checkbox inside its own label, so the text is part of the click target. The optional enhancer adds a "select all" box to a group.',
+  withoutJs: 'Everything but "select all"',
   native: '<input type="checkbox">',
   cssFile: 'checkbox.css',
-  enhancer: {
-    fn: 'enhanceCheckbox',
-    subpath: '@hydrateless/enhancers/checkbox',
-    signature: 'enhanceCheckbox(container, { defaultValue, onValueChange })',
-  },
+  enhancer: { fn: 'enhanceCheckbox', subpath: '@hydrateless/enhancers/checkbox' },
   demos: [
     {
-      id: 'default',
-      title: 'Checkbox',
-      layout: 'column',
-      render: () =>
+      id: 'playground',
+      title: 'Playground',
+      layout: 'center',
+      knobs: [
+        { id: 'label', type: 'text', label: 'Label', default: 'Send me product news' },
+        { id: 'checked', type: 'boolean', label: 'Checked', default: true },
+        { id: 'disabled', type: 'boolean', label: 'Disabled', default: false },
+      ],
+      render: (v) =>
         `<label class="hl-checkbox">
-  <input type="checkbox" checked />
-  <span>Accept terms</span>
-</label>
-<label class="hl-checkbox">
-  <input type="checkbox" />
-  <span>Subscribe to updates</span>
-</label>
-<label class="hl-checkbox">
-  <input type="checkbox" disabled />
-  <span>Disabled option</span>
+  <input type="checkbox"${attr('checked', v.checked)}${attr('disabled', v.disabled)} />
+  <span>${escapeHtml(v.label)}</span>
 </label>`,
-      code: {
-        react: () =>
-          `import { Checkbox } from '@hydrateless/react';\n\n<Checkbox defaultChecked>Accept terms</Checkbox>`,
-        vue: () =>
-          `<script setup>\nimport { ref } from 'vue';\nimport { Checkbox } from '@hydrateless/vue';\nconst checked = ref(true);\n</script>\n\n<template>\n  <Checkbox v-model="checked">Accept terms</Checkbox>\n</template>`,
-        svelte: () =>
-          `<script>\n  import { Checkbox } from '@hydrateless/svelte';\n  let checked = $state(true);\n</script>\n\n<Checkbox bind:checked>Accept terms</Checkbox>`,
-      },
+      code: snippets({
+        use: ['Checkbox'],
+        model: { prop: 'checked', as: 'checked', initial: (v) => String(v.checked) },
+        markup: (v) =>
+          `<Checkbox $model${attr('disabled', v.disabled)}>${escapeHtml(v.label)}</Checkbox>`,
+      }),
     },
     {
       id: 'group',
       title: 'Group with select all',
       description:
-        'The `data-hl-checkbox-all` box mirrors the group: checked when every box is, `indeterminate` when only some are. Toggling it checks or clears every enabled box. Boxes added to the group later join automatically.',
+        "The first box follows the others: checked when they all are, and mixed when only some are. The framework components don't include this. Attach it to your own markup with `useEnhancer`.",
       layout: 'column',
       render: () =>
-        `<fieldset class="hl-fieldset" data-hl-checkbox-group style="border:0;padding:0;margin:0;display:grid;gap:var(--hl-space-2)">
-  <legend class="hl-label">Notifications</legend>
+        `<fieldset class="hl-fieldset" data-hl-checkbox-group>
+  <legend class="hl-legend">Notify me about</legend>
   <label class="hl-checkbox">
-    <input type="checkbox" data-hl-checkbox-all />
-    <span><strong>All notifications</strong></span>
+    <input type="checkbox" data-hl-checkbox-all data-hl-indeterminate />
+    <span>Everything</span>
   </label>
-  <label class="hl-checkbox" style="margin-inline-start:var(--hl-space-6)">
+  <label class="hl-checkbox">
     <input type="checkbox" value="mentions" checked />
     <span>Mentions</span>
   </label>
-  <label class="hl-checkbox" style="margin-inline-start:var(--hl-space-6)">
+  <label class="hl-checkbox">
     <input type="checkbox" value="replies" />
     <span>Replies</span>
   </label>
-  <label class="hl-checkbox" style="margin-inline-start:var(--hl-space-6)">
+  <label class="hl-checkbox">
     <input type="checkbox" value="digest" />
     <span>Weekly digest</span>
   </label>
 </fieldset>`,
     },
   ],
-  props: [
-    {
-      name: 'defaultChecked',
-      type: 'boolean',
-      description: 'Initial checked state (uncontrolled).',
-    },
-    {
-      name: 'checked',
-      type: 'boolean',
-      description:
-        'Controlled checked state; pair with the native `onChange` in React (Vue: `v-model`, Svelte: `bind:checked`).',
-    },
-  ],
+  props: checkedProps,
   events: [
     {
       name: 'hl:change',
       detail: '{ value: string[] }',
-      description:
-        'Fires from an enhanced group with the checked values after every change (also the `onValueChange` callback).',
+      description: 'An enhanced group changed. `value` lists the checked boxes.',
     },
   ],
   tokens: [
-    { name: '--hl-primary', description: 'Fill of the checked box.' },
-    { name: '--hl-border', description: 'Border of the unchecked box.' },
-    { name: '--hl-radius-sm', description: 'Corner radius of the box.' },
+    { name: '--hl-primary', description: 'Fill when checked.' },
+    { name: '--hl-primary-fg', description: 'Check mark.' },
+    { name: '--hl-border-strong', description: 'Border when unchecked.' },
+    { name: '--hl-radius-sm', description: 'Corner radius.' },
   ],
   a11y: [
-    'Wrapping the input in a `<label>` makes the text a click target and labels the control.',
-    'A real checkbox keeps Space toggling, `:focus-visible`, and form submission.',
-    'The select-all box uses the native `indeterminate` property, which screen readers announce as "mixed".',
+    'Put related checkboxes in a `<fieldset>` with a `<legend>`, so the group has a name.',
+    'The "select all" box uses the native `indeterminate` state, which screen readers announce as mixed.',
+  ],
+  keyboard: [
+    { keys: 'Tab', action: 'Move to the next checkbox.' },
+    { keys: 'Space', action: 'Check or clear it.' },
   ],
   related: ['switch', 'radio-group', 'field'],
 };

@@ -31,11 +31,12 @@ const componentFor = (relativePath: string) => {
   return slug ? getComponent(slug) : undefined;
 };
 
-const stripCode = (text: string): string => text.replace(/`/g, '');
+/** Plain text for a meta tag. VitePress doesn't escape double quotes there. */
+const stripCode = (text: string): string => text.replace(/`/g, '').replace(/"/g, "'");
 
 /** A page's own description, or the first sentence or two of its intro. */
 function describe(relativePath: string, srcDir: string, frontmatter: string | undefined): string {
-  if (frontmatter) return frontmatter;
+  if (frontmatter) return stripCode(frontmatter);
   const component = componentFor(relativePath);
   if (component) return stripCode(`${component.name}: ${component.summary}`);
   const intro = readFileSync(join(srcDir, relativePath), 'utf8')

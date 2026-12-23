@@ -1,92 +1,105 @@
 import type { ComponentDoc } from '../types';
+import { openProps, snippets } from './_util';
 
 export const modal: ComponentDoc = {
   slug: 'modal',
   name: 'Modal',
   category: 'Actions & Overlays',
   importName: 'Modal',
-  summary: 'A dialog overlay built on the native <dialog> element.',
+  summary: 'A dialog that needs an answer before you go on.',
   description:
-    'A dialog overlay built on the native `<dialog>` element and `showModal()`, which provides top-layer rendering and focus containment for free. Buttons open and close it declaratively with HTML Invoker Commands (`command="show-modal"` and `command="close"`), so it works with no JavaScript; the enhancer adds labeling, background scroll locking, a backdrop dismissal fallback, and the controlled API.',
-  status: 'stable',
-  cssOnly: false,
+    'A native `<dialog>` that opens above the page and holds focus until it closes. Plain HTML buttons open and close it. The enhancer locks the page scroll behind it and tells your code when it opens or closes.',
+  withoutJs: 'Opens, closes, and holds focus',
   native: '<dialog>',
   cssFile: 'modal.css',
-  enhancer: {
-    fn: 'enhanceModal',
-    subpath: '@hydrateless/enhancers/modal',
-    signature: 'enhanceModal(container, { closeOnBackdrop, defaultOpen, onOpenChange })',
-  },
+  enhancer: { fn: 'enhanceModal', subpath: '@hydrateless/enhancers/modal' },
   demos: [
     {
       id: 'default',
-      title: 'Modal',
+      title: 'Confirm an action',
       description:
-        'Open the dialog, then press `Esc` or click the backdrop to close. With JS off, backdrop dismissal requires native `closedby` support.',
+        'Close it with a button, `Esc`, or a click outside. With JavaScript off, the click outside needs a browser that supports `closedby`.',
       layout: 'center',
       render: () =>
-        `<button class="hl-button" command="show-modal" commandfor="demo-modal">Open modal</button>
-<dialog id="demo-modal" closedby="any" aria-labelledby="demo-modal-title" class="hl-modal" data-hl-modal>
-  <div class="hl-modal-header" id="demo-modal-title">Confirm action</div>
-  <div class="hl-modal-body">This is a native dialog. Press Escape or choose Cancel or Confirm to close it.</div>
+        `<button class="hl-button" data-hl-intent="danger" command="show-modal" commandfor="delete-dialog">Delete project</button>
+<dialog class="hl-modal" id="delete-dialog" data-hl-modal closedby="any" aria-labelledby="delete-title">
+  <div class="hl-modal-header" id="delete-title">Delete this project?</div>
+  <div class="hl-modal-body">Its 14 files go with it. You can't undo this.</div>
   <div class="hl-modal-footer">
-    <button class="hl-button" data-hl-variant="ghost" command="close" commandfor="demo-modal">Cancel</button>
-    <button class="hl-button" data-hl-intent="primary" command="close" commandfor="demo-modal">Confirm</button>
+    <button class="hl-button" data-hl-variant="ghost" command="close" commandfor="delete-dialog">Keep it</button>
+    <button class="hl-button" data-hl-intent="danger" command="close" commandfor="delete-dialog">Delete</button>
   </div>
 </dialog>`,
-      code: {
-        react: () =>
-          `import { Modal, ModalTrigger, ModalHeader, ModalBody, ModalFooter } from '@hydrateless/react';\n\nfunction Example() {\n  return (\n    <>\n      <ModalTrigger target="example-modal" className="hl-button">Open</ModalTrigger>\n      <Modal id="example-modal">\n        <ModalHeader>Title</ModalHeader>\n        <ModalBody>Content.</ModalBody>\n        <ModalFooter>\n          <ModalTrigger target="example-modal" command="close" className="hl-button">Close</ModalTrigger>\n        </ModalFooter>\n      </Modal>\n    </>\n  );\n}`,
-        vue: () =>
-          `<script setup>\nimport { Modal, ModalTrigger, ModalHeader, ModalBody, ModalFooter } from '@hydrateless/vue';\n</script>\n\n<template>\n  <ModalTrigger target="example-modal" class="hl-button">Open</ModalTrigger>\n  <Modal id="example-modal">\n    <ModalHeader>Title</ModalHeader>\n    <ModalBody>Content.</ModalBody>\n    <ModalFooter>\n      <ModalTrigger target="example-modal" command="close" class="hl-button">Close</ModalTrigger>\n    </ModalFooter>\n  </Modal>\n</template>`,
-        svelte: () =>
-          `<script>\n  import { Modal, ModalTrigger, ModalHeader, ModalBody, ModalFooter } from '@hydrateless/svelte';\n</script>\n\n<ModalTrigger target="example-modal" class="hl-button">Open</ModalTrigger>\n<Modal id="example-modal">\n  <ModalHeader>Title</ModalHeader>\n  <ModalBody>Content.</ModalBody>\n  <ModalFooter>\n    <ModalTrigger target="example-modal" command="close" class="hl-button">Close</ModalTrigger>\n  </ModalFooter>\n</Modal>`,
-      },
+      code: snippets({
+        use: ['Modal', 'ModalBody', 'ModalFooter', 'ModalHeader', 'ModalTrigger'],
+        markup: () =>
+          `<ModalTrigger target="delete-dialog" className="hl-button" data-hl-intent="danger">
+  Delete project
+</ModalTrigger>
+<Modal id="delete-dialog">
+  <ModalHeader>Delete this project?</ModalHeader>
+  <ModalBody>Its 14 files go with it. You can't undo this.</ModalBody>
+  <ModalFooter>
+    <ModalTrigger target="delete-dialog" command="close" className="hl-button" data-hl-variant="ghost">
+      Keep it
+    </ModalTrigger>
+    <ModalTrigger target="delete-dialog" command="close" className="hl-button" data-hl-intent="danger">
+      Delete
+    </ModalTrigger>
+  </ModalFooter>
+</Modal>`,
+      }),
     },
   ],
   props: [
-    {
-      name: 'open',
-      type: 'boolean',
-      description:
-        'Controlled visibility; pair with `onOpenChange` (Vue: `v-model:open`, Svelte: `bind:open`).',
-    },
-    {
-      name: 'defaultOpen',
-      type: 'boolean',
-      default: 'false',
-      description: 'Uncontrolled initial visibility.',
-    },
-    {
-      name: 'onOpenChange',
-      type: '(open: boolean) => void',
-      description:
-        'Called after the dialog opens or closes, including native `Esc` and backdrop dismissal.',
-    },
+    ...openProps({
+      what: 'Whether the dialog is showing',
+      initial: 'Open the dialog when the component mounts.',
+      change: 'Called after the dialog opens or closes, whatever closed it.',
+    }),
     {
       name: 'closeOnBackdrop',
       type: 'boolean',
       default: 'true',
-      description: 'Sets `closedby="any"` so clicking the backdrop dismisses the dialog.',
+      description: 'Close the dialog on a click outside. `Esc` works either way.',
+    },
+    {
+      name: 'ModalTrigger.target',
+      type: 'string',
+      required: true,
+      description: 'The `id` of the dialog.',
+    },
+    {
+      name: 'ModalTrigger.command',
+      type: `'show-modal' | 'close'`,
+      default: `'show-modal'`,
+      description: 'Whether the button opens or closes the dialog.',
     },
   ],
   events: [
     {
       name: 'hl:open-change',
       detail: '{ open: boolean }',
-      description: 'Fires whenever the dialog opens or closes.',
+      description: 'The dialog opened or closed.',
     },
   ],
   tokens: [
     { name: '--hl-surface', description: 'Dialog background.' },
-    { name: '--hl-scrim', description: 'Backdrop color.' },
+    { name: '--hl-scrim', description: 'The shade over the page.' },
     { name: '--hl-modal-inline-size', description: 'Dialog width.' },
-    { name: '--hl-radius-lg', description: 'Dialog corner radius.' },
-    { name: '--hl-overlay-shadow', description: 'Dialog elevation.' },
+    { name: '--hl-radius-lg', description: 'Corner radius.' },
+    { name: '--hl-overlay-shadow', description: 'Dialog shadow.' },
   ],
   a11y: [
-    '`showModal()` renders in the top layer, traps focus, and makes the rest of the page `inert`.',
-    '`Esc` closes natively and focus returns to the trigger on close.',
+    'The browser makes the page behind the dialog inert, so neither the keyboard nor a screen reader can wander into it.',
+    'When it closes, focus returns to the button that opened it.',
+    'Point `aria-labelledby` at the title. If you leave it out, the enhancer uses the `.hl-modal-header`.',
+    'Opening with `command` needs a browser with Invoker Commands. See [Browser support](/guide/browser-support) for older ones.',
+  ],
+  keyboard: [
+    { keys: 'Enter / Space', action: 'On the button, open the dialog.' },
+    { keys: 'Tab / Shift + Tab', action: 'Move through the controls in the dialog.' },
+    { keys: 'Esc', action: 'Close it and return to the button.' },
   ],
   related: ['drawer', 'popover', 'command-palette'],
 };
