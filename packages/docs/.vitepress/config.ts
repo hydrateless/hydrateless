@@ -126,7 +126,17 @@ export default defineConfig({
   // with the repository's PostCSS preset rewrites light-dark(), logical RTL
   // properties, and selectors, so previews no longer match the shipped library.
   vite: { css: { postcss: { plugins: [] } } },
-  markdown: { theme: syntaxTheme },
+  markdown: {
+    theme: syntaxTheme,
+    config(md) {
+      // Keep short identifiers whole: `data-hl-value` shouldn't split at a hyphen.
+      const render = md.renderer.rules.code_inline!;
+      md.renderer.rules.code_inline = (tokens, index, ...rest) => {
+        if (tokens[index].content.length < 26) tokens[index].attrJoin('class', 'is-whole');
+        return render(tokens, index, ...rest);
+      };
+    },
+  },
   // The site is served at the root of the custom domain (hydrateless.com), so
   // the base is '/'. Overridable via DOCS_BASE for a subpath deployment (e.g.
   // a GitHub Project Pages preview at /hydrateless/).
@@ -142,7 +152,7 @@ export default defineConfig({
     ['meta', { name: 'theme-color', content: '#1e0f23', media: '(prefers-color-scheme: dark)' }],
     ['meta', { property: 'og:type', content: 'website' }],
     ['meta', { property: 'og:site_name', content: 'Hydrateless' }],
-    ['meta', { property: 'og:image', content: `${SITE_URL}/og-image.png` }],
+    ['meta', { property: 'og:image', content: `${SITE_URL}/og-image.jpg` }],
     ['meta', { property: 'og:image:width', content: '1200' }],
     ['meta', { property: 'og:image:height', content: '630' }],
     [

@@ -73,7 +73,7 @@ const usage = computed(() => {
         <div v-if="doc.native">
           <dt>Built on</dt>
           <dd>
-            <code>{{ doc.native }}</code>
+            <code class="is-whole">{{ doc.native }}</code>
           </dd>
         </div>
         <div>

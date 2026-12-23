@@ -11,10 +11,12 @@ import './styles/demo.css';
 import './styles/component.css';
 import './styles/gallery.css';
 import './styles/studio.css';
+import './styles/home.css';
 
 import ComponentDoc from './components/ComponentDoc.vue';
 import ComponentGallery from './components/ComponentGallery.vue';
 import Demo from './components/Demo.vue';
+import HomePage from './components/HomePage.vue';
 import InstallTabs from './components/InstallTabs.vue';
 import ThemeStudio from './components/ThemeStudio.vue';
 import Layout from './Layout.vue';
@@ -29,6 +31,7 @@ export default {
     app.component('ComponentDoc', ComponentDoc);
     app.component('ComponentGallery', ComponentGallery);
     app.component('Demo', Demo);
+    app.component('HomePage', HomePage);
     app.component('InstallTabs', InstallTabs);
     app.component('ThemeStudio', ThemeStudio);
   },

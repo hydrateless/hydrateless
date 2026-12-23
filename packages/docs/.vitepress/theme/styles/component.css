@@ -36,6 +36,12 @@
   line-height: 1.5;
 }
 
+.vp-doc .docs-facts dd code {
+  padding: 0;
+  background: none;
+  font-size: 0.9em;
+}
+
 .docs-facts dd small {
   display: block;
   font-size: 0.84rem;
