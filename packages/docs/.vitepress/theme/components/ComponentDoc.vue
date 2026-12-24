@@ -2,101 +2,173 @@
 import { computed } from 'vue';
 import { withBase } from 'vitepress';
 import { getComponent } from '../../data/registry';
-import Demo from './Demo.vue';
-import ComponentMeta from './ComponentMeta.vue';
-import PropsTable from './PropsTable.vue';
-import EventsTable from './EventsTable.vue';
-import TokensTable from './TokensTable.vue';
+import { data as metrics } from '../../data/metrics.data';
+import { data as enhancers } from '../../data/options.data';
+import { formatBytes } from '../lib/bytes';
+import { renderInline } from '../lib/inline';
+import { optionRows } from '../lib/options';
+import ApiTable from './ApiTable.vue';
 import CodeView from './CodeView.vue';
+import Demo from './Demo.vue';
+import SectionHeading from './SectionHeading.vue';
 
 const props = defineProps<{ slug: string }>();
-const doc = computed(() => getComponent(props.slug));
 
+const doc = computed(() => {
+  const component = getComponent(props.slug);
+  if (!component) throw new Error(`No component data for "${props.slug}"`);
+  return component;
+});
+const enhancer = computed(() => (doc.value.enhancer ? enhancers[doc.value.enhancer.fn] : null));
+const categoryAnchor = computed(() => doc.value.category.toLowerCase().replace(/[^a-z]+/g, '-'));
 const related = computed(() =>
-  (doc.value?.related ?? [])
-    .map((slug) => getComponent(slug))
-    .filter((c): c is NonNullable<typeof c> => Boolean(c)),
+  (doc.value.related ?? []).flatMap((slug) => getComponent(slug) ?? []),
 );
 
-const enhancerSnippet = computed(() => {
-  const e = doc.value?.enhancer;
-  if (!e) return '';
-  return `import { ${e.fn} } from '${e.subpath}';\n\nconst handle = ${e.fn}(document);\n// handle.api  -> imperative controls\n// handle.destroy()  -> tear everything down`;
+const usage = computed(() => {
+  const ref = doc.value.enhancer;
+  if (!ref) return '';
+  return `import { ${ref.fn} } from '${ref.subpath}';\n\nconst handle = ${ref.fn}(document);\n\nhandle.api; // the methods below, for the first match\nhandle.destroy(); // remove every listener`;
 });
-
-function renderInline(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/`([^`]+)`/g, '<code>$1</code>');
-}
 </script>
 
 <template>
-  <div v-if="doc" class="hl-cmp">
-    <header class="hl-cmp-head">
-      <p class="hl-cmp-cat">{{ doc.category }}</p>
+  <div class="hl-cmp">
+    <header>
+      <p class="docs-cmp-crumb">
+        <a :href="withBase('/components/')">Components</a> /
+        <a :href="withBase(`/components/#${categoryAnchor}`)">{{ doc.category }}</a>
+      </p>
       <h1>{{ doc.name }}</h1>
-      <p class="hl-cmp-summary">{{ doc.summary }}</p>
-      <ComponentMeta :slug="doc.slug" />
+      <p class="docs-cmp-lead" v-html="renderInline(doc.description)" />
+
+      <dl class="docs-facts">
+        <div>
+          <dt>CSS</dt>
+          <dd>
+            {{ formatBytes(metrics.css[doc.slug]) }}
+            <small>{{ doc.cssFile }}</small>
+          </dd>
+        </div>
+        <div>
+          <dt>JavaScript</dt>
+          <dd v-if="enhancer">
+            {{ formatBytes(metrics.js[enhancer.name]) }}{{ doc.needsJs ? '' : ', optional' }}
+            <small
+              ><a href="#javascript">{{ enhancer.fn }}</a></small
+            >
+          </dd>
+          <dd v-else>None</dd>
+        </div>
+        <div v-if="doc.native">
+          <dt>Built on</dt>
+          <dd>
+            <code class="is-whole">{{ doc.native }}</code>
+          </dd>
+        </div>
+        <div>
+          <dt>Without JavaScript</dt>
+          <dd>{{ doc.withoutJs ?? 'Everything works' }}</dd>
+        </div>
+      </dl>
     </header>
 
-    <p class="hl-cmp-desc" v-html="renderInline(doc.description)" />
-
+    <SectionHeading id="examples">Examples</SectionHeading>
     <Demo v-for="demo in doc.demos" :key="`${doc.slug}-${demo.id}`" :demo="demo" />
 
-    <section v-if="doc.enhancer" class="hl-section">
-      <h2 id="javascript">JavaScript</h2>
-      <p>
-        This component ships an optional enhancer. With
-        <a :href="withBase('/guide/getting-started')">auto-init</a> it loads automatically; to wire
-        it yourself, import it directly:
-      </p>
-      <CodeView :code="enhancerSnippet" lang="ts" />
-    </section>
-
-    <section v-if="doc.props?.length" class="hl-section">
-      <h2 id="props">Props</h2>
-      <p>The framework bindings expose these props (and forward the rest to the root element).</p>
-      <PropsTable :slug="doc.slug" />
-    </section>
-
-    <section v-if="doc.events?.length" class="hl-section">
-      <h2 id="events">Events and callbacks</h2>
-      <EventsTable :slug="doc.slug" />
-    </section>
-
-    <section v-if="doc.tokens?.length" class="hl-section">
-      <h2 id="css-variables">CSS variables</h2>
-      <p>
-        Override these on any ancestor to theme the component. See the
-        <a :href="withBase('/playground/theme')">theme studio</a> to preview changes live.
-      </p>
-      <TokensTable :slug="doc.slug" />
-    </section>
-
-    <section v-if="doc.a11y?.length" class="hl-section">
-      <h2 id="accessibility">Accessibility</h2>
-      <ul class="hl-a11y">
-        <li v-for="(note, i) in doc.a11y" :key="i" v-html="renderInline(note)" />
+    <template v-if="doc.a11y?.length || doc.keyboard?.length">
+      <SectionHeading id="accessibility">Accessibility</SectionHeading>
+      <ul v-if="doc.a11y?.length">
+        <li v-for="note in doc.a11y" :key="note" v-html="renderInline(note)" />
       </ul>
-    </section>
+      <template v-if="doc.keyboard?.length">
+        <SectionHeading id="keyboard" :level="3">Keyboard</SectionHeading>
+        <ApiTable
+          label="Keyboard interactions"
+          kind="keys"
+          :columns="['Key', 'What it does']"
+          :rows="doc.keyboard.map(({ keys, action }) => ({ name: keys, description: action }))"
+        />
+      </template>
+    </template>
 
-    <section v-if="related.length" class="hl-section hl-related">
-      <h2 id="related">Related</h2>
-      <div class="hl-related-grid">
+    <template v-if="doc.props?.length">
+      <SectionHeading id="props">Props</SectionHeading>
+      <p>
+        The React, Vue, and Svelte components take these props and pass every other attribute
+        through to the underlying element.
+      </p>
+      <ApiTable
+        label="Component props"
+        :columns="['Prop', 'Default', 'Description']"
+        :rows="doc.props.map((prop) => ({ ...prop, value: prop.default }))"
+      />
+    </template>
+
+    <template v-if="enhancer && doc.enhancer">
+      <SectionHeading id="javascript">JavaScript</SectionHeading>
+      <p>
+        <a :href="withBase('/guide/getting-started#add-the-enhancers')">The auto-loader</a> finds
+        <code>{{ enhancer.selector }}</code> and loads this enhancer for you. To call it yourself:
+      </p>
+      <CodeView :code="usage" lang="ts" filename="JavaScript" />
+
+      <SectionHeading id="options" :level="3">Options</SectionHeading>
+      <p>
+        Pass these as the second argument, or write the ones with a
+        <a :href="withBase('/guide/data-attributes')">data attribute</a> in your markup.
+      </p>
+      <ApiTable
+        label="Enhancer options"
+        :columns="['Option', 'Default', 'Description']"
+        :rows="optionRows(enhancer)"
+      />
+
+      <SectionHeading id="methods" :level="3">Methods</SectionHeading>
+      <ApiTable
+        label="Imperative API"
+        :columns="['Member of handle.api', 'Description']"
+        :rows="enhancer.api"
+      />
+    </template>
+
+    <template v-if="doc.events?.length">
+      <SectionHeading id="events" :level="enhancer ? 3 : 2">Events</SectionHeading>
+      <p>Events bubble from the component root, so you can listen on any ancestor.</p>
+      <ApiTable
+        label="Component events"
+        :columns="['Event', 'Description']"
+        :rows="doc.events.map((event) => ({ ...event, type: event.detail }))"
+      />
+    </template>
+
+    <template v-if="doc.tokens?.length">
+      <SectionHeading id="css-variables">CSS variables</SectionHeading>
+      <p>
+        Set these on the component or any ancestor to restyle it. The
+        <a :href="withBase('/playground/theme')">theme studio</a> previews the shared ones.
+      </p>
+      <ApiTable
+        label="CSS variables"
+        kind="token"
+        :columns="['Variable', 'Used for']"
+        :rows="doc.tokens"
+      />
+    </template>
+
+    <template v-if="related.length">
+      <SectionHeading id="related">Related</SectionHeading>
+      <div class="docs-related">
         <a
-          v-for="r in related"
-          :key="r.slug"
-          :href="withBase(`/components/${r.slug}`)"
-          class="hl-related-card"
+          v-for="item in related"
+          :key="item.slug"
+          :href="withBase(`/components/${item.slug}`)"
+          class="docs-related-card"
         >
-          <strong>{{ r.name }}</strong>
-          <span>{{ r.summary }}</span>
+          <strong>{{ item.name }}</strong>
+          {{ item.summary }}
         </a>
       </div>
-    </section>
+    </template>
   </div>
-  <div v-else class="hl-cmp-missing">Unknown component: {{ slug }}</div>
 </template>

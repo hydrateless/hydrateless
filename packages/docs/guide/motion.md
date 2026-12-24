@@ -1,115 +1,85 @@
+---
+description: How long things take to move, how to change it, and what happens when people ask for less motion.
+---
+
 # Motion
 
-Motion in Hydrateless is short, purposeful, and entirely opt-out. Every
-transition reads a duration token, entries use `@starting-style` so the browser
-does the work, and `prefers-reduced-motion` turns everything off with one rule.
+Movement in Hydrateless is short and there to explain a change: where a panel
+came from, or that a press registered. All of it is CSS, and it's off for people
+who ask for less motion.
 
-## Tokens
+## Speed and easing
 
-Defined in `scale.css`:
+| Variable               | Default | Used for                                                                      |
+| ---------------------- | ------- | ----------------------------------------------------------------------------- |
+| `--hl-duration-fast`   | 120 ms  | Hover and focus, check marks, switches, carets, popovers, menus, and tooltips |
+| `--hl-duration-base`   | 180 ms  | Modals, toasts, dismissed alerts, interactive cards, and progress             |
+| `--hl-duration-slow`   | 280 ms  | Drawers                                                                       |
+| `--hl-ease-standard`   |         | Almost everything                                                             |
+| `--hl-ease-emphasized` |         | Drawers, check marks, and radio dots                                          |
 
-| Token                  | Default                      | Used for                                         |
-| ---------------------- | ---------------------------- | ------------------------------------------------ |
-| `--hl-duration-fast`   | `120ms`                      | Hover and focus color changes, switch thumb      |
-| `--hl-duration-base`   | `180ms`                      | Popovers, menus, tooltips, toasts, tab indicator |
-| `--hl-duration-slow`   | `280ms`                      | Modal and drawer entry                           |
-| `--hl-ease-standard`   | `cubic-bezier(0.2, 0, 0, 1)` | Most transitions                                 |
-| `--hl-ease-emphasized` | `cubic-bezier(0.3, 0, 0, 1)` | Drawer slide, larger movements                   |
-
-Retune the whole library by overriding the tokens:
+Change them for the whole site or for one part of it:
 
 ```css
 :root {
-  --hl-duration-base: 240ms;
-  --hl-ease-standard: ease-out;
+  --hl-duration-fast: 80ms;
+  --hl-duration-base: 120ms;
 }
 ```
 
-Set every duration to `0ms` to disable motion for everyone, not only users who
-asked for it.
+Setting all three to `0ms` turns off transitions. Spinners, skeletons, loading
+buttons, and progress bars of unknown length loop at their own speed.
 
-## Entry transitions with `@starting-style`
+## Opening and closing
 
-Overlays live in the top layer (`<dialog>` and `[popover]`), which means they
-switch between `display: none` and rendered. Hydrateless animates that switch
-with `@starting-style` and `transition-behavior: allow-discrete`, so the entry
-and exit are declarative:
+Overlays fade in with CSS alone. `@starting-style` gives the browser a place to
+start from, and `allow-discrete` keeps the element on screen until it has faded
+out:
 
 ```css
 .hl-popover {
-  opacity: 1;
-  translate: 0 0;
   transition:
-    opacity var(--hl-duration-base) var(--hl-ease-standard),
-    translate var(--hl-duration-base) var(--hl-ease-standard),
-    display var(--hl-duration-base) allow-discrete,
-    overlay var(--hl-duration-base) allow-discrete;
-
-  @starting-style {
-    opacity: 0;
-    translate: 0 -0.25rem;
-  }
-}
-
-.hl-popover:not(:popover-open) {
-  opacity: 0;
-  translate: 0 -0.25rem;
+    opacity var(--hl-duration-fast) var(--hl-ease-standard),
+    translate var(--hl-duration-fast) var(--hl-ease-standard),
+    display var(--hl-duration-fast) allow-discrete,
+    overlay var(--hl-duration-fast) allow-discrete;
 }
 ```
 
-- `@starting-style` supplies the "from" values for the first frame after the
-  element becomes rendered.
-- Transitioning `display` and `overlay` with `allow-discrete` keeps the element
-  visible (and in the top layer) until the exit transition finishes.
-
-Which components animate, and how:
-
-| Component         | Entry                                            |
-| ----------------- | ------------------------------------------------ |
-| Popover, Dropdown | Fade plus a small translate away from the anchor |
-| Menu submenus     | Fade plus a small translate                      |
-| Tooltip           | Fade                                             |
-| Modal             | Fade plus a slight scale up                      |
-| Drawer            | Slide in from its `data-hl-side` edge            |
-| Toast             | Fade plus a translate up from the bottom         |
-| Backdrops         | Fade of `::backdrop`                             |
-
-Because they are ordinary transitions, you can restyle them by overriding the
-same properties in an un-layered rule. To change the drawer to a fade:
+You can use the same technique for your own components, or replace what a
+component does. This drawer fades instead of sliding:
 
 ```css
-/* Neutralize the slide in every state; the opacity transition remains. */
-.hl-drawer,
-.hl-drawer:not([open]) {
-  translate: 0 0;
-}
-
 .hl-drawer {
+  translate: none;
+  transition:
+    opacity var(--hl-duration-slow),
+    display var(--hl-duration-slow) allow-discrete,
+    overlay var(--hl-duration-slow) allow-discrete;
+
+  &:not([open]) {
+    translate: none;
+    opacity: 0;
+  }
+
   @starting-style {
-    translate: 0 0;
+    &[open] {
+      translate: none;
+      opacity: 0;
+    }
   }
 }
 ```
 
-## Reduced motion
+## Less motion
 
-Under `@media (prefers-reduced-motion: reduce)`:
+When someone turns on reduced motion in their system settings:
 
-1. **Every duration token is zeroed.** `--hl-duration-fast`, `-base`, and
-   `-slow` become `0ms`, so all transitions (including `@starting-style`
-   entries) complete instantly. Surfaces still appear and disappear; they just
-   don't travel.
-2. **Looping animations stop.** The spinner renders a static arc, a button in
-   `data-hl-loading` shows its spinner without rotating, and an indeterminate
-   progress bar shows a static segment instead of sweeping.
-3. **The skeleton shimmer is disabled.**
+- All three durations become `0ms`, so everything opens and closes at once.
+- Spinners hold still as an arc, and so do loading buttons.
+- Skeletons and progress bars of unknown length stop moving.
 
-No opacity or layout changes are removed, so state remains visible; only the
-movement goes away. This follows the WCAG 2.3.3 guidance that interaction-
-triggered motion be disableable.
-
-If your own components read the duration tokens, they inherit the policy for
-free:
+Use the variables in your own transitions, and they follow the setting too:
 
 ```css
 .my-card {
@@ -117,10 +87,19 @@ free:
 }
 ```
 
-## Testing
+If you set your own durations on `:root`, your values also apply to people who
+asked for less motion. Keep them inside a media query:
 
-Emulate the preference in Chromium DevTools (**Rendering > Emulate CSS media
-feature prefers-reduced-motion**) or in Playwright with
-`page.emulateMedia({ reducedMotion: 'reduce' })`. Under that emulation the
-spinner's computed `animation-name` is `none` and every `--hl-duration-*` token
-resolves to `0ms`.
+```css
+@media (prefers-reduced-motion: no-preference) {
+  :root {
+    --hl-duration-base: 240ms;
+  }
+}
+```
+
+## Test it
+
+In Chrome or Edge, open the developer tools, press `Ctrl + Shift + P` (`Cmd +
+Shift + P` on a Mac), and type "reduced motion." In Playwright, use
+`page.emulateMedia({ reducedMotion: 'reduce' })`.

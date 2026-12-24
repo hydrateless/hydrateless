@@ -1,23 +1,21 @@
 import type { ComponentDoc } from '../types';
-import { str } from './_util';
+import { snippets, unless } from './_util';
 
 export const progress: ComponentDoc = {
   slug: 'progress',
   name: 'Progress',
   category: 'Feedback',
   importName: 'Progress',
-  summary: 'A progress bar built on the native <progress> element.',
+  summary: 'A bar that shows how much is done.',
   description:
-    'A determinate or indeterminate progress bar built on the native `<progress>` element. The browser handles the accessible value announcement. CSS-only.',
-  status: 'stable',
-  cssOnly: true,
+    "A native `<progress>` bar for work with a known length, or an animated one when you can't say how long it will take.",
   native: '<progress>',
   cssFile: 'progress.css',
   demos: [
     {
       id: 'playground',
       title: 'Playground',
-      layout: 'fill',
+      layout: 'column',
       knobs: [
         { id: 'value', type: 'number', label: 'Value', default: 60, min: 0, max: 100, step: 1 },
         {
@@ -27,38 +25,47 @@ export const progress: ComponentDoc = {
           options: ['primary', 'success', 'warning', 'danger', 'info'],
           default: 'primary',
         },
-        { id: 'indeterminate', type: 'boolean', label: 'Indeterminate', default: false },
+        { id: 'size', type: 'select', label: 'Size', options: ['sm', 'md', 'lg'], default: 'md' },
+        { id: 'indeterminate', type: 'boolean', label: 'Unknown length', default: false },
       ],
       render: (v) =>
-        `<progress aria-label="Upload progress" class="hl-progress" data-hl-intent="${v.intent}"${v.indeterminate ? '' : ` value="${str(v, 'value', '60')}" max="100"`} style="width:100%"></progress>`,
-      code: {
-        react: (v) =>
-          `import { Progress } from '@hydrateless/react';\n\n<Progress aria-label="Upload progress"${v.indeterminate ? '' : ` value={${str(v, 'value', '60')}}`} intent="${v.intent}" />`,
-        vue: (v) =>
-          `<script setup>\nimport { Progress } from '@hydrateless/vue';\n</script>\n\n<template>\n  <Progress aria-label="Upload progress"${v.indeterminate ? '' : ` :value="${str(v, 'value', '60')}"`} intent="${v.intent}" />\n</template>`,
-        svelte: (v) =>
-          `<script>\n  import { Progress } from '@hydrateless/svelte';\n</script>\n\n<Progress aria-label="Upload progress"${v.indeterminate ? '' : ` value={${str(v, 'value', '60')}}`} intent="${v.intent}" />`,
-      },
+        `<progress class="hl-progress"${v.indeterminate ? '' : ` value="${v.value}" max="100"`} aria-label="Upload"${unless('primary', 'data-hl-intent', v.intent)}${unless('md', 'data-hl-size', v.size)}></progress>`,
+      code: snippets({
+        use: ['Progress'],
+        markup: (v) =>
+          `<Progress${v.indeterminate ? '' : ` value={${v.value}}`} aria-label="Upload"${unless('primary', 'intent', v.intent)}${unless('md', 'size', v.size)} />`,
+      }),
     },
   ],
   props: [
-    { name: 'value', type: 'number', description: 'Current value; omit for an indeterminate bar.' },
+    {
+      name: 'value',
+      type: 'number',
+      description: "How much is done. Leave it out when you don't know.",
+    },
+    {
+      name: 'max',
+      type: 'number',
+      default: '100',
+      description: 'The value that means finished. In plain HTML, the default is 1.',
+    },
     {
       name: 'intent',
       type: `'primary' | 'success' | 'warning' | 'danger' | 'info'`,
       default: `'primary'`,
-      description: 'Fill color.',
+      description: 'The color, by meaning.',
     },
-    { name: 'size', type: `'sm' | 'md' | 'lg'`, default: `'md'`, description: 'Bar thickness.' },
+    { name: 'size', type: `'sm' | 'md' | 'lg'`, default: `'md'`, description: 'Thickness.' },
   ],
   tokens: [
-    { name: '--hl-primary', description: 'Fill color.' },
-    { name: '--hl-surface-3', description: 'Track color.' },
-    { name: '--hl-radius-full', description: 'Bar corner radius.' },
+    { name: '--hl-primary', description: 'The filled part.' },
+    { name: '--hl-surface-3', description: 'The rest of the track.' },
+    { name: '--hl-radius-full', description: 'Corner radius.' },
   ],
   a11y: [
-    'A native `<progress>` exposes its value, so screen readers announce completion automatically.',
-    'Omitting `value` yields an indeterminate bar for unknown-length work; its sweep becomes a static bar under `prefers-reduced-motion`.',
+    'Name the bar with an `aria-label` or a `<label>`.',
+    'Screen readers can read the value, but most don\'t announce it as it changes. For long tasks, report milestones in a `role="status"` element.',
+    'With reduced motion turned on, a bar of unknown length holds still.',
   ],
-  related: ['spinner', 'slider', 'skeleton'],
+  related: ['spinner', 'skeleton', 'slider'],
 };

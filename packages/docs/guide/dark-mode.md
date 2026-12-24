@@ -1,91 +1,27 @@
+---
+description: Dark mode follows the system by default. Add a switch, or set the scheme for part of a page.
+---
+
 # Dark Mode
 
-Hydrateless supports dark mode out of the box. There's nothing to configure for
-the common case, and there is no separate dark stylesheet: every semantic color
-token is a `light-dark()` pair, and the browser picks the right side based on
-the element's `color-scheme`.
+Dark mode works as soon as you add the stylesheet. Pages follow the reader's
+system setting, and native controls and scrollbars change with them.
 
-## How it works
+## Choose a scheme
 
-`tokens/semantic.css` declares the color scheme alongside the semantic color
-tokens:
-
-```css
-:root {
-  color-scheme: light dark;
-}
-
-[data-hl-theme='light'] {
-  color-scheme: light;
-}
-
-[data-hl-theme='dark'] {
-  color-scheme: dark;
-}
-```
-
-And defines each color once:
-
-```css
-:root {
-  --hl-bg: light-dark(var(--hl-gray-50), var(--hl-gray-950));
-  --hl-fg: light-dark(var(--hl-gray-900), var(--hl-gray-50));
-  /* ... */
-}
-```
-
-With `color-scheme: light dark`, the browser resolves `light-dark()` from the
-user's operating-system preference. Native form controls, scrollbars, and the
-default canvas color follow the same setting, so the whole page agrees.
-
-## Automatic (OS preference)
-
-Import the CSS and you're done:
-
-```css
-@import 'hydrateless';
-```
-
-Pages follow `prefers-color-scheme` with no extra markup.
-
-## Manual override
-
-To let users pick a theme regardless of their OS setting, set `data-hl-theme` on
-the root element:
+To override the system setting, put `data-hl-theme` on the root element. It
+accepts `light` or `dark`:
 
 ```html
-<html data-hl-theme="dark">
-  ...
-</html>
+<html lang="en" data-hl-theme="dark"></html>
 ```
 
-`data-hl-theme` accepts `light` or `dark`. It works by narrowing `color-scheme`
-to a single value, which forces every `light-dark()` token to that side. Remove
-the attribute to fall back to automatic behavior.
+Without the attribute, the page goes back to the system setting.
 
-Because the override is just `color-scheme`, you can also scope it. Setting
-`data-hl-theme="dark"` on a sidebar makes only the sidebar dark:
+## Add a switch
 
-```html
-<aside data-hl-theme="dark">
-  <!-- Every component inside renders with the dark token values. -->
-</aside>
-```
-
-## Toggling at runtime
-
-A theme toggle is a single attribute flip:
-
-```js
-function setTheme(theme) {
-  // 'light' | 'dark' | undefined (follow the OS)
-  if (theme) document.documentElement.dataset.hlTheme = theme;
-  else delete document.documentElement.dataset.hlTheme;
-}
-```
-
-To persist the choice and avoid a flash of the wrong theme, apply it before
-first paint:
+Apply the saved choice in the `<head>`, before the page paints, so it never
+flashes the wrong colors:
 
 ```html
 <script>
@@ -94,47 +30,103 @@ first paint:
 </script>
 ```
 
-```js
-function saveTheme(theme) {
-  setTheme(theme);
-  if (theme) localStorage.setItem('theme', theme);
-  else localStorage.removeItem('theme');
+Then change it from a control on the page:
+
+```html
+<label class="hl-field">
+  <span class="hl-label">Theme</span>
+  <span class="hl-select-wrapper">
+    <select class="hl-select" id="theme">
+      <option value="">System</option>
+      <option value="light">Light</option>
+      <option value="dark">Dark</option>
+    </select>
+  </span>
+</label>
+
+<script type="module">
+  const root = document.documentElement;
+  const select = document.querySelector('#theme');
+  select.value = root.dataset.hlTheme ?? '';
+
+  select.addEventListener('change', () => {
+    if (select.value) {
+      root.dataset.hlTheme = select.value;
+      localStorage.setItem('theme', select.value);
+    } else {
+      delete root.dataset.hlTheme;
+      localStorage.removeItem('theme');
+    }
+  });
+</script>
+```
+
+## Set the scheme for part of a page
+
+The attribute works on any element. Give that element a background and a text
+color too, because it inherits those from the page:
+
+```html
+<aside class="sidebar" data-hl-theme="dark">…</aside>
+```
+
+```css
+.sidebar {
+  background: var(--hl-surface);
+  color: var(--hl-fg);
 }
 ```
 
-## Customizing dark colors
+## Change the dark colors
 
-There is no dark block to override. Redefine the token with both values:
+Each color holds both values in one place, using the CSS
+[`light-dark()`](https://developer.mozilla.org/en-US/docs/Web/CSS/color_value/light-dark)
+function. When you change a color, give it both:
 
 ```css
 :root {
-  --hl-bg: light-dark(hsl(0deg 0% 100%), hsl(222deg 47% 11%));
-  --hl-primary: light-dark(hsl(221deg 80% 50%), hsl(221deg 80% 65%));
+  --hl-surface: light-dark(#fff, #1c1917);
+  --hl-border: light-dark(#e7e5e4, #292524);
 }
 ```
 
-If you only want to change the dark side, keep the light value by referencing
-the palette:
+You can use `light-dark()` in your own styles as well. It follows the same
+setting.
+
+A few colors look right in both schemes and have one value, such as
+`--hl-danger`. [Theming](/guide/theming#color-variables) lists them all.
+
+## High contrast
+
+When someone turns on a high-contrast mode in Windows, their chosen colors
+replace the theme. Hydrateless switches its variables to match and keeps borders
+and selected states visible.
+
+One thing needs your help for now. In version %VERSION%, the labels of primary
+buttons and badges, and of selected tabs, options, and page numbers,
+[disappear in this mode](https://github.com/hydrateless/hydrateless/issues/64).
+Until that's fixed, add this to your stylesheet:
 
 ```css
-:root {
-  --hl-surface: light-dark(hsl(0deg 0% 100%), var(--hl-gray-800));
+@media (forced-colors: active) {
+  :root {
+    --hl-primary-subtle: Canvas;
+    --hl-primary-subtle-fg: CanvasText;
+  }
+
+  .hl-button[data-hl-intent='primary']:not(:disabled, [aria-disabled='true']),
+  .hl-badge[data-hl-intent='primary'],
+  :is(.hl-tabs, .hl-combobox, .hl-command) [aria-selected='true'],
+  .hl-tab:has(input:checked),
+  .hl-segmented-item:has(input:checked),
+  .hl-pagination-item[aria-current='page'] {
+    forced-color-adjust: none;
+  }
 }
 ```
 
-Shadows and the dialog scrim are also `light-dark()` pairs (`--hl-shadow-*`,
-`--hl-scrim`), so dark surfaces get deeper shadows automatically.
+## Test it
 
-## Forced colors
-
-Under Windows High Contrast (`forced-colors: active`) the semantic tokens map to
-system colors (`CanvasText`, `Highlight`, `Canvas`), and components keep visible
-borders and use `Highlight` for selected states. See
-[Accessibility](./accessibility#forced-colors).
-
-## Testing both schemes
-
-In Chromium DevTools, use **Rendering > Emulate CSS media feature
-prefers-color-scheme** to flip the OS preference without touching your system
-settings. The end-to-end suite does the same with Playwright's
-`emulateMedia({ colorScheme: 'dark' })`.
+In Chrome or Edge, open the developer tools, press `Ctrl + Shift + P` (`Cmd +
+Shift + P` on a Mac), and type "dark." In Playwright, use
+`page.emulateMedia({ colorScheme: 'dark' })`.

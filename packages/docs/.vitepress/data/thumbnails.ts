@@ -1,0 +1,43 @@
+/**
+ * Small, static compositions for the component gallery. They use the real
+ * library classes, so they follow the shipped CSS, but they're `inert`:
+ * overlays are drawn open (`docs-thumb-panel`) instead of being opened.
+ */
+export const thumbnails: Record<string, string> = {
+  button: `<button class="hl-button" data-hl-intent="primary">Save changes</button><button class="hl-button" data-hl-variant="outline">Cancel</button>`,
+  input: `<input class="hl-input" value="ada@example.com" style="max-width:13rem" />`,
+  textarea: `<textarea class="hl-textarea" rows="3" style="max-width:14rem">Ship it on Friday? Ship it on Tuesday.</textarea>`,
+  select: `<span class="hl-select-wrapper" style="max-width:12rem"><select class="hl-select"><option>Every weekday</option></select></span>`,
+  checkbox: `<div class="docs-thumb-stack"><label class="hl-checkbox"><input type="checkbox" checked /> Weekly digest</label><label class="hl-checkbox"><input type="checkbox" checked /> Mentions</label><label class="hl-checkbox"><input type="checkbox" /> Marketing</label></div>`,
+  'radio-group': `<div class="docs-thumb-stack"><label class="hl-radio"><input type="radio" name="thumb-radio" checked /> Standard shipping</label><label class="hl-radio"><input type="radio" name="thumb-radio" /> Express shipping</label></div>`,
+  switch: `<div class="docs-thumb-stack"><label class="hl-switch"><input type="checkbox" role="switch" checked /> Notifications</label><label class="hl-switch"><input type="checkbox" role="switch" /> Do not disturb</label></div>`,
+  slider: `<input type="range" class="hl-slider" value="62" style="max-width:13rem;--hl-slider-progress:62%" />`,
+  'segmented-control': `<div class="hl-segmented"><label class="hl-segmented-item"><input type="radio" name="thumb-seg" /><span>Day</span></label><label class="hl-segmented-item"><input type="radio" name="thumb-seg" checked /><span>Week</span></label><label class="hl-segmented-item"><input type="radio" name="thumb-seg" /><span>Month</span></label></div>`,
+  combobox: `<div class="docs-thumb-stack docs-thumb-wide"><input class="hl-input" value="S" /><ul class="docs-thumb-list"><li class="is-active">Spain</li><li>Sweden</li></ul></div>`,
+  field: `<div class="hl-field docs-thumb-wide"><span class="hl-label">Username</span><input class="hl-input" value="ada" /><span class="hl-help">Letters and numbers only.</span></div>`,
+  dropdown: `<ul class="hl-dropdown-menu docs-thumb-panel"><li><span role="menuitem">Rename</span></li><li><span role="menuitem">Duplicate</span></li><li role="separator"></li><li><span role="menuitem" data-hl-intent="danger">Delete</span></li></ul>`,
+  menu: `<ul class="hl-menu"><li><span role="menuitem" aria-haspopup="menu" aria-expanded="true">File</span></li><li><span role="menuitem" aria-haspopup="menu">Edit</span></li><li><span role="menuitem">Help</span></li></ul>`,
+  modal: `<div class="hl-modal docs-thumb-panel" style="inline-size:13.5rem"><div class="hl-modal-header"><strong>Delete project?</strong></div><div class="hl-modal-footer" style="display:flex;gap:.5rem;justify-content:flex-end;border:0"><button class="hl-button" data-hl-size="sm" data-hl-variant="ghost">Keep it</button><button class="hl-button" data-hl-size="sm" data-hl-intent="danger">Delete</button></div></div>`,
+  drawer: `<div class="hl-drawer docs-thumb-drawer"><div class="hl-drawer-header"><strong>Cart</strong></div><div class="hl-drawer-body">2 items</div></div>`,
+  popover: `<div class="hl-popover docs-thumb-panel" style="inline-size:12rem"><strong>Ada Lovelace</strong><br /><span style="color:var(--hl-fg-muted)">Joined December 1815</span></div>`,
+  tooltip: `<div class="docs-thumb-stack" style="align-items:center;gap:.35rem"><span class="docs-thumb-tip">Copy link</span><button class="hl-button" data-hl-variant="outline">Share</button></div>`,
+  'command-palette': `<div class="hl-command docs-thumb-command"><input class="hl-command-input" placeholder="Type a command" /><div class="hl-command-list"><div role="option" aria-selected="true">New project</div><div role="option">Open settings</div></div></div>`,
+  accordion: `<div class="hl-accordion docs-thumb-wide"><details open><summary>What ships?</summary><div class="hl-accordion-panel">CSS, first.</div></details><details><summary>And JavaScript?</summary></details></div>`,
+  disclosure: `<details class="hl-disclosure docs-thumb-wide"><summary>Advanced options</summary></details>`,
+  tabs: `<div class="hl-tabs docs-thumb-wide"><div role="tablist"><span role="tab" aria-selected="true">Overview</span><span role="tab" aria-selected="false">Usage</span></div><div role="tabpanel">Everything at a glance.</div></div>`,
+  alert: `<div class="hl-alert docs-thumb-wide" data-hl-intent="success"><div class="hl-alert-body"><p class="hl-alert-title" style="margin:0">Changes saved</p></div></div>`,
+  badge: `<span class="hl-badge" data-hl-intent="success" data-hl-variant="soft">Active</span><span class="hl-badge" data-hl-intent="primary">New</span><span class="hl-badge" data-hl-intent="warning" data-hl-variant="soft">Beta</span>`,
+  progress: `<progress class="hl-progress" value="68" max="100" style="max-width:13rem"></progress>`,
+  spinner: `<span class="hl-spinner" data-hl-size="lg"></span>`,
+  skeleton: `<div class="docs-thumb-stack docs-thumb-wide"><div style="display:flex;gap:.75rem;align-items:center"><span class="hl-skeleton" data-hl-shape="circle" style="inline-size:2.5rem;block-size:2.5rem;flex:none"></span><span class="hl-skeleton" data-hl-shape="text" style="inline-size:60%"></span></div><span class="hl-skeleton" data-hl-shape="text"></span></div>`,
+  toast: `<div class="hl-toast" data-hl-intent="success"><span>Link copied</span><button class="hl-toast-close" type="button">&times;</button></div>`,
+  card: `<div class="hl-card docs-thumb-wide"><div class="hl-card-header"><strong class="hl-card-title">Starter plan</strong><span class="hl-card-description">Everything to begin.</span></div></div>`,
+  avatar: `<span class="hl-avatar-group"><span class="hl-avatar" data-hl-size="lg">AL</span><span class="hl-avatar" data-hl-size="lg">GH</span><span class="hl-avatar" data-hl-size="lg">KJ</span></span>`,
+  table: `<table class="hl-table docs-thumb-wide" data-hl-size="sm"><thead><tr><th>Name</th><th>Role</th></tr></thead><tbody><tr><td>Ada</td><td>Engineer</td></tr><tr><td>Grace</td><td>Admiral</td></tr></tbody></table>`,
+  kbd: `<span><kbd class="hl-kbd">Ctrl</kbd> <kbd class="hl-kbd">Shift</kbd> <kbd class="hl-kbd">P</kbd></span>`,
+  separator: `<div class="docs-thumb-stack docs-thumb-wide"><span>Profile</span><hr class="hl-separator" /><span>Billing</span></div>`,
+  breadcrumb: `<div class="hl-breadcrumb"><ol><li><a href="#">Home</a></li><li><a href="#">Docs</a></li><li><span aria-current="page">Theming</span></li></ol></div>`,
+  pagination: `<div class="hl-pagination"><ul><li><a class="hl-pagination-item">1</a></li><li><a class="hl-pagination-item" aria-current="page">2</a></li><li><a class="hl-pagination-item">3</a></li><li><a class="hl-pagination-item">4</a></li></ul></div>`,
+  toc: `<div class="hl-toc" style="inline-size:11rem"><ul><li><a>Install</a></li><li><a aria-current="true">Import the CSS</a></li><li><a>Next steps</a></li></ul></div>`,
+  'skip-link': `<span class="docs-thumb-skip">Skip to content</span>`,
+};

@@ -1,9 +1,11 @@
-# Configuring with Data Attributes
+---
+description: Set enhancer options in your HTML, with no JavaScript of your own.
+---
 
-Every enhancer can be configured from the markup it enhances. Any option that
-isn't a function can be written as a `data-hl-*` attribute on the component
-root, so a server-rendered page, a CMS template, or a plain HTML file gets the
-full range of behavior with nothing but the auto-initializer `<script>` tag.
+# Data Attributes
+
+You can set an enhancer's options in your HTML. That's handy for templates from a
+server or a CMS, and for the [CDN script](/guide/cdn), which takes no options.
 
 ```html
 <div
@@ -14,137 +16,72 @@ full range of behavior with nothing but the auto-initializer `<script>` tag.
 >
   <details data-hl-value="shipping">…</details>
   <details data-hl-value="returns">…</details>
-  <details data-hl-value="warranty">…</details>
 </div>
-
-<div class="hl-tabs" data-hl-tabs data-hl-activation="automatic" data-hl-orientation="vertical">
-  …
-</div>
-
-<button
-  class="hl-button"
-  data-hl-tooltip="save-tip"
-  data-hl-placement="bottom-start"
-  data-hl-show-delay="0"
-  aria-describedby="save-tip"
->
-  Save
-</button>
-<span id="save-tip" class="hl-tooltip" role="tooltip" hidden>Save changes</span>
 ```
 
-## Naming
+## Names
 
-The attribute is the option name in kebab case with the `data-hl-` prefix:
+Take the option's name, write it with hyphens, and add `data-hl-` in front.
+`allowMultiple` becomes `data-hl-allow-multiple`. Put the attribute on the
+element the enhancer attaches to, which is the one with `data-hl-accordion`,
+`data-hl-tabs`, and so on.
 
-| Option            | Attribute                  |
-| ----------------- | -------------------------- |
-| `allowMultiple`   | `data-hl-allow-multiple`   |
-| `defaultValue`    | `data-hl-default-value`    |
-| `activation`      | `data-hl-activation`       |
-| `closeOnSelect`   | `data-hl-close-on-select`  |
-| `showDelay`       | `data-hl-show-delay`       |
-| `contentSelector` | `data-hl-content-selector` |
-| `hotkey`          | `data-hl-hotkey`           |
+Every option has an attribute except functions. The
+[Enhancer API](/reference#enhancers) lists them all.
 
-The [API reference](/reference) lists every option per enhancer; each non-function
-option has a matching attribute.
+## Values
 
-## Parsing
+| Type          | Write it as                                                       |
+| ------------- | ----------------------------------------------------------------- |
+| True or false | `data-hl-allow-multiple` for true, or `="false"` to turn it off   |
+| Number        | `data-hl-duration="8000"`                                         |
+| Text          | `data-hl-hotkey="k"`                                              |
+| List          | `data-hl-default-value="shipping returns"`, with spaces or commas |
+| Table sort    | `data-hl-default-value="price:descending"`                        |
 
-Values are parsed according to the option's type:
+A value that doesn't make sense is ignored, and the default applies.
 
-- **Booleans** accept a bare attribute (`data-hl-allow-multiple`), an empty
-  string, or `"true"`/`"false"`. Write `data-hl-close-on-select="false"` to turn
-  a default-on option off.
-- **Numbers** are parsed with `Number()`; `data-hl-duration="8000"`.
-- **Strings** are taken verbatim.
-- **Enumerations** (`activation`, `orientation`, `placement`, `triggerEvent`)
-  accept only their listed values.
-- **Lists** (accordion and checkbox group `defaultValue`) split on whitespace
-  or commas: `data-hl-default-value="shipping returns"`.
-- **Structured values** have their own shorthand. The table's `defaultValue` is
-  `data-hl-default-value="price"` or `"price:descending"`.
+If an option is set in more than one place, the object you pass to the enhancer
+wins, then the attribute, then the default.
 
-An attribute that is missing or fails to parse is ignored, so a typo never
-shadows the enhancer's default.
+## Attributes for styles
 
-## Precedence
+Some attributes are for the stylesheet. They work without any JavaScript:
 
-Options are merged in three layers, later ones winning:
+| Attribute         | Values                                                       | Where                                      |
+| ----------------- | ------------------------------------------------------------ | ------------------------------------------ |
+| `data-hl-intent`  | `neutral`, `primary`, `success`, `warning`, `danger`, `info` | Button, badge, alert, progress, and more   |
+| `data-hl-variant` | `solid`, `soft`, `outline`, `ghost`, `link`                  | Button, and the first three on badge       |
+| `data-hl-size`    | `sm`, `md`, `lg`, plus `xs` and `xl` on some                 | Controls, avatar, spinner, table, and more |
+| `data-hl-side`    | `start`, `end`                                               | Drawer                                     |
+| `data-hl-theme`   | `light`, `dark`                                              | Any element                                |
 
-1. The enhancer's defaults.
-2. `data-hl-*` attributes on the root.
-3. The options object passed to the call, `enhanceTabs(el, { activation: 'manual' })`.
+Each [component page](/components/) lists the values that component takes.
 
-Options passed as `undefined` are dropped before merging, so a framework
-binding can forward an unset prop without clobbering either the attribute or
-the default. The framework components pass their props through the call (layer
-3), so a `<Tabs activation="automatic">` behaves the same whether or not the
-markup also carries `data-hl-activation`.
+## Content that changes
 
-## Introspection
+Enhancers look at the page as it is now, not as it was when they started. Add a
+row to a sorted table, a tab, or a menu item, and it works right away.
 
-Every enhancer exposes its definition, including the attribute schema, so
-tooling can stay in sync with the code:
+Changing an option's attribute later has no effect, though. To change an option,
+call [`update()`](/reference#what-an-enhancer-returns) on the enhancer.
 
-```ts
-import { enhanceTabs } from '@hydrateless/enhancers/tabs';
+## Turn off the automatic start
 
-enhanceTabs.definition.name; // 'tabs'
-enhanceTabs.definition.selector; // '[data-hl-tabs]'
-enhanceTabs.definition.defaults; // { activation: 'manual', orientation: 'horizontal', ... }
-enhanceTabs.definition.attributes; // { activation: ['manual', 'automatic'], orientation: [...], defaultValue: 'string' }
-```
-
-The docs site's component pages and the auto-loader's manifest are both derived
-from these definitions.
-
-## Live collections
-
-Configuration isn't the only thing enhancers read from the DOM. Each one
-watches its root with a `MutationObserver`, so items that arrive after
-enhancement (fetched search results in a combobox, a new row in a sorted table,
-a tab rendered from state) take part immediately, with nothing to re-run. (The
-table of contents keeps a `refresh()` for the one case where you turn its
-`watch` option off.) If you need to limit the observed subtree, call the
-enhancer on a narrower container instead of `document`.
-
-## Opting out of auto-start
-
-Importing `@hydrateless/auto` (or the CDN bundle) scans the page as soon as the
-DOM is ready. To take control, add `data-hl-manual` to `<html>` and call
-`auto()` yourself, for example to pass an error reporter or scope it to part of
-the page:
+`@hydrateless/auto` starts as soon as the page is ready. To start it yourself, put
+`data-hl-manual` on `<html>`:
 
 ```html
-<html data-hl-manual>
-  …
-  <script type="module">
-    import { auto } from '@hydrateless/auto';
-    await auto(document.querySelector('#app'), {
-      onError: (error, component) => report(error, { component }),
-    });
-  </script>
-</html>
+<html lang="en" data-hl-manual></html>
 ```
 
-## Writing your own
+```js
+import { auto } from '@hydrateless/auto';
 
-Declare an `attributes` schema in `defineEnhancer` and your enhancer reads its
-options from markup the same way:
-
-```ts
-export const enhanceRating = defineEnhancer<RatingOptions, RatingApi>({
-  name: 'rating',
-  selector: '[data-hl-rating]',
-  defaults: { max: 5 },
-  attributes: { max: 'number', defaultValue: 'number' },
-  setup({ root, options }) {
-    // options.max came from data-hl-max, or the caller, or the default
-  },
+const stop = await auto(document.querySelector('main'), {
+  onError: (error, component) => report(error, { component }),
 });
 ```
 
-See [Composing and Extending](/guide/composing#writing-your-own-enhancer) for
-the full context object, including `observe()` for live collections.
+It enhances what's inside the element you pass, not the element itself. Without
+an element, it covers the whole page. Call `stop()` to undo everything.

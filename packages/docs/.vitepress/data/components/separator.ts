@@ -1,41 +1,44 @@
 import type { ComponentDoc } from '../types';
+import { snippets } from './_util';
 
 export const separator: ComponentDoc = {
   slug: 'separator',
   name: 'Separator',
   category: 'Navigation',
   importName: 'Separator',
-  summary: 'A thin divider between content.',
-  description:
-    'A thin divider between content. Use a native `<hr>` for horizontal rules, or a `role="separator"` element for vertical ones. CSS-only.',
-  status: 'stable',
-  cssOnly: true,
+  summary: 'A line between two groups of content.',
+  description: 'A thin line between two groups of content, horizontal or vertical.',
   native: '<hr>',
   cssFile: 'separator.css',
   demos: [
     {
       id: 'default',
-      title: 'Separator',
+      title: 'Horizontal',
       layout: 'fill',
-      render: () =>
-        `<div style="width:100%">
-  <p style="margin:0">Above</p>
-  <hr class="hl-separator" />
-  <p style="margin:0">Below</p>
-</div>
-<div style="display:flex;align-items:center;gap:.75rem;margin-top:1rem">
-  <span>Edit</span>
-  <div class="hl-separator" role="separator" aria-orientation="vertical"></div>
-  <span>Delete</span>
-</div>`,
-      code: {
-        react: () =>
-          `import { Separator } from '@hydrateless/react';\n\n<>\n  <Separator />\n  <Separator orientation="vertical" />\n</>`,
-        vue: () =>
-          `<script setup>\nimport { Separator } from '@hydrateless/vue';\n</script>\n\n<template>\n  <Separator />\n  <Separator orientation="vertical" />\n</template>`,
-        svelte: () =>
-          `<script>\n  import { Separator } from '@hydrateless/svelte';\n</script>\n\n<Separator />\n<Separator orientation="vertical" />`,
-      },
+      render: () => `<div>Profile</div>
+<hr class="hl-separator" />
+<div>Billing</div>`,
+      code: snippets({
+        use: ['Separator'],
+        markup: () => `<div>Profile</div>
+<Separator />
+<div>Billing</div>`,
+      }),
+    },
+    {
+      id: 'vertical',
+      title: 'Vertical',
+      description: 'In a row, it stretches to the height of its neighbors.',
+      layout: 'center',
+      render: () => `<a href="#demo-vertical">Edit</a>
+<hr class="hl-separator" aria-orientation="vertical" />
+<a href="#demo-vertical">Share</a>`,
+      code: snippets({
+        use: ['Separator'],
+        markup: () => `<a href="/edit">Edit</a>
+<Separator orientation="vertical" />
+<a href="/share">Share</a>`,
+      }),
     },
   ],
   props: [
@@ -43,13 +46,18 @@ export const separator: ComponentDoc = {
       name: 'orientation',
       type: `'horizontal' | 'vertical'`,
       default: `'horizontal'`,
-      description: 'Divider direction.',
+      description: 'The direction of the line. It also sets `aria-orientation`.',
+    },
+    {
+      name: 'decorative',
+      type: 'boolean',
+      default: 'false',
+      description: "Hide the line from screen readers when it's only there for looks.",
     },
   ],
-  tokens: [{ name: '--hl-border', description: 'Divider color.' }],
+  tokens: [{ name: '--hl-border', description: 'Line color.' }],
   a11y: [
-    'A native `<hr>` already has separator semantics.',
-    'For vertical dividers, set `role="separator"` and `aria-orientation="vertical"`.',
+    'An `<hr>` tells screen readers that the topic changes. If it doesn\'t, use `decorative`, or `role="presentation"` in HTML.',
   ],
-  related: ['skip-link'],
+  related: ['card', 'breadcrumb'],
 };

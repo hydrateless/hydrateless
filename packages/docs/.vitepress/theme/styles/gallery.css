@@ -1,0 +1,233 @@
+/* ------------------------------------------------------ Component gallery */
+.docs-gallery-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  margin-top: 1.75rem;
+  font-size: 0.92rem;
+}
+
+.docs-gallery-search {
+  position: relative;
+  flex: 0 1 20rem;
+}
+
+.docs-gallery-search svg {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 0.75rem;
+  color: var(--vp-c-text-3);
+  transform: translateY(-50%);
+}
+
+.docs-gallery-search input {
+  inline-size: 100%;
+  block-size: 2.6rem;
+  padding-inline: 2.3rem 0.75rem;
+  border: 1px solid var(--vp-c-border);
+  border-radius: var(--docs-radius);
+  background: var(--vp-c-bg);
+  color: var(--vp-c-text-1);
+}
+
+.docs-gallery-search input::placeholder {
+  color: var(--vp-c-text-3);
+}
+
+.docs-gallery-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 2.6rem;
+}
+
+.docs-gallery-toggle input {
+  inline-size: 1.05rem;
+  block-size: 1.05rem;
+  accent-color: var(--plum-600);
+}
+
+.dark .docs-gallery-toggle input {
+  accent-color: var(--plum-400);
+}
+
+.vp-doc .docs-gallery-filter p {
+  margin: 0;
+  color: var(--vp-c-text-2);
+}
+
+.vp-doc .docs-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: 1.75rem 1.25rem;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vp-doc .docs-gallery-card {
+  position: relative;
+  margin: 0;
+}
+
+.docs-gallery-card .docs-thumb {
+  block-size: 10rem;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: var(--docs-radius-lg);
+  transition: border-color 0.15s;
+}
+
+.docs-gallery-card:hover .docs-thumb {
+  border-color: var(--vp-c-brand-1);
+}
+
+.vp-doc .docs-gallery-card h3 {
+  /* VitePress positions headings, which would trap the link's click area. */
+  position: static;
+  margin: 0.8rem 0 0;
+  font-size: 1.1rem;
+}
+
+.vp-doc .docs-gallery-card a {
+  color: var(--vp-c-text-1);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* One link, but the whole card takes the click. */
+.docs-gallery-card a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--docs-radius-lg);
+}
+
+.vp-doc .docs-gallery-card:hover a {
+  color: var(--vp-c-brand-1);
+}
+
+.docs-gallery-card a:focus-visible {
+  outline: none;
+}
+
+.docs-gallery-card a:focus-visible::after {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: 4px;
+}
+
+.vp-doc .docs-gallery-card p {
+  margin: 0.15rem 0 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--vp-c-text-2);
+}
+
+.docs-gallery-card small {
+  display: block;
+  margin-top: 0.3rem;
+  font-size: 0.82rem;
+  color: var(--vp-c-text-3);
+}
+
+.docs-gallery-empty {
+  padding: 3rem 0;
+  text-align: center;
+}
+
+.docs-gallery-empty button {
+  color: var(--vp-c-brand-1);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ------------------------------------------------------------- Thumbnails */
+.docs-thumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: center;
+  justify-content: center;
+  gap: 0.6rem;
+  padding: 1rem 1.25rem;
+  overflow: hidden;
+  background: var(--hl-bg);
+  font-size: 0.875rem;
+}
+
+.docs-live .docs-thumb-stack.docs-thumb-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.docs-live .docs-thumb-wide.docs-thumb-wide {
+  inline-size: 100%;
+  max-inline-size: 15rem;
+}
+
+/* Overlays drawn open and in place, without entering the top layer. */
+.docs-live .docs-thumb-panel.docs-thumb-panel,
+.docs-live .docs-thumb-drawer.docs-thumb-drawer {
+  display: block;
+  position: static;
+  margin: 0;
+  opacity: 1;
+  translate: none;
+}
+
+.docs-live .docs-thumb-panel [role^='menuitem'] {
+  padding-block: 0.3rem;
+}
+
+.docs-live .docs-thumb-drawer.docs-thumb-drawer {
+  position: absolute;
+  inset-block: 1px auto;
+  inset-inline: auto 1px;
+  inline-size: 8.5rem;
+  block-size: calc(10rem - 2px);
+  border-start-end-radius: calc(var(--docs-radius-lg) - 1px);
+  border-end-end-radius: calc(var(--docs-radius-lg) - 1px);
+}
+
+.docs-live .docs-thumb-tip.docs-thumb-tip {
+  padding: var(--hl-space-1) var(--hl-space-2);
+  border-radius: var(--hl-radius-sm);
+  background: var(--hl-fg);
+  color: var(--hl-surface);
+  font-size: var(--hl-text-sm);
+}
+
+.docs-live .docs-thumb-skip.docs-thumb-skip {
+  padding: var(--hl-space-2) var(--hl-space-3);
+  border-radius: var(--hl-radius-sm);
+  outline: var(--hl-focus-ring);
+  background: var(--hl-fg);
+  color: var(--hl-surface);
+}
+
+.docs-live .docs-thumb-command.docs-thumb-command {
+  inline-size: 15rem;
+  box-shadow: var(--hl-shadow-md);
+}
+
+.docs-live .docs-thumb-list.docs-thumb-list {
+  margin: 0;
+  padding: var(--hl-space-1);
+  border: 1px solid var(--hl-border);
+  border-radius: var(--hl-radius-lg);
+  background: var(--hl-overlay);
+  box-shadow: var(--hl-shadow-md);
+  list-style: none;
+}
+
+.docs-live .docs-thumb-list li {
+  padding: 0.3rem 0.75rem;
+  border-radius: var(--hl-radius-md);
+}
+
+.docs-live .docs-thumb-list li.is-active {
+  background: var(--hl-primary-subtle);
+  color: var(--hl-primary-subtle-fg);
+}

@@ -1,37 +1,25 @@
-import type { ComponentDoc, KnobValues } from '../types';
-
-import { attr, escapeHtml } from './_util';
-
-const label = (v: KnobValues): string => escapeHtml(v.label);
+import type { ComponentDoc } from '../types';
+import { INTENTS, attr, escapeHtml, snippets, unless } from './_util';
 
 export const button: ComponentDoc = {
   slug: 'button',
   name: 'Button',
   category: 'Forms',
   importName: 'Button',
-  summary: 'A native button styled with intent, variant, and size modifiers.',
+  summary: 'A native button with five variants and six intents.',
   description:
-    'A native `<button>` styled with intent, variant, and size modifiers. It keeps focus, form submission, and keyboard semantics for free, so there is nothing to enhance and no JavaScript to ship.',
-  status: 'stable',
-  cssOnly: true,
+    'A native `<button>` with styles for emphasis, meaning, and size. The browser supplies the focus, keyboard, and form behavior, so there is nothing to enhance.',
   native: '<button>',
   cssFile: 'button.css',
   demos: [
     {
       id: 'playground',
       title: 'Playground',
-      description:
-        'Every modifier maps to a `data-hl-*` attribute (or a prop in the framework bindings).',
+      description: 'Every option is an attribute in HTML and a prop in the framework components.',
       layout: 'center',
       knobs: [
         { id: 'label', type: 'text', label: 'Label', default: 'Save changes' },
-        {
-          id: 'intent',
-          type: 'select',
-          label: 'Intent',
-          options: ['neutral', 'primary', 'danger', 'success', 'warning', 'info'],
-          default: 'primary',
-        },
+        { id: 'intent', type: 'select', label: 'Intent', options: INTENTS, default: 'primary' },
         {
           id: 'variant',
           type: 'select',
@@ -45,52 +33,68 @@ export const button: ComponentDoc = {
         { id: 'disabled', type: 'boolean', label: 'Disabled', default: false },
       ],
       render: (v) =>
-        `<button class="hl-button"${attr('data-hl-intent', v.intent)}${attr('data-hl-variant', v.variant)}${attr(
-          'data-hl-size',
-          v.size,
-        )}${attr('data-hl-block', v.block)}${attr('data-hl-loading', v.loading)}${attr('aria-busy', v.loading ? 'true' : '')}${attr('disabled', v.disabled || v.loading)}>${label(v)}</button>`,
-      code: {
-        html: (v) =>
-          `<button class="hl-button"${attr('data-hl-intent', v.intent)}${attr('data-hl-variant', v.variant)}${attr(
-            'data-hl-size',
-            v.size,
-          )}${attr('data-hl-block', v.block)}${attr('data-hl-loading', v.loading)}${attr('aria-busy', v.loading ? 'true' : '')}${attr('disabled', v.disabled || v.loading)}>${label(v)}</button>`,
-        react: (v) =>
-          `import { Button } from '@hydrateless/react';\n\n<Button intent="${v.intent}" variant="${v.variant}" size="${v.size}"${
-            v.block ? ' block' : ''
-          }${v.loading ? ' loading' : ''}${v.disabled ? ' disabled' : ''}>\n  ${label(v)}\n</Button>`,
-        vue: (v) =>
-          `<script setup>\nimport { Button } from '@hydrateless/vue';\n</script>\n\n<template>\n  <Button intent="${v.intent}" variant="${v.variant}" size="${v.size}"${
-            v.block ? ' block' : ''
-          }${v.loading ? ' loading' : ''}${v.disabled ? ' disabled' : ''}>${label(v)}</Button>\n</template>`,
-        svelte: (v) =>
-          `<script>\n  import { Button } from '@hydrateless/svelte';\n</script>\n\n<Button intent="${v.intent}" variant="${v.variant}" size="${v.size}"${
-            v.block ? ' block' : ''
-          }${v.loading ? ' loading' : ''}${v.disabled ? ' disabled' : ''}>${label(v)}</Button>`,
-      },
+        `<button class="hl-button"${unless('neutral', 'data-hl-intent', v.intent)}${unless('solid', 'data-hl-variant', v.variant)}${unless('md', 'data-hl-size', v.size)}${attr('data-hl-block', v.block)}${attr('data-hl-loading', v.loading)}${attr('aria-busy', v.loading ? 'true' : '')}${attr('disabled', v.disabled || v.loading)}>${escapeHtml(v.label)}</button>`,
+      code: snippets({
+        use: ['Button'],
+        markup: (v) =>
+          `<Button${unless('neutral', 'intent', v.intent)}${unless('solid', 'variant', v.variant)}${unless('md', 'size', v.size)}${attr('block', v.block)}${attr('loading', v.loading)}${attr('disabled', v.disabled)}>${escapeHtml(v.label)}</Button>`,
+      }),
     },
     {
       id: 'variants',
       title: 'Variants',
-      description: 'The five variants pair with any intent.',
+      description: 'Each variant works with every intent. Use one solid button per view.',
       layout: 'row',
       render: () =>
-        `<button class="hl-button" data-hl-variant="solid" data-hl-intent="primary">Solid</button>
-<button class="hl-button" data-hl-variant="soft" data-hl-intent="primary">Soft</button>
-<button class="hl-button" data-hl-variant="outline" data-hl-intent="neutral">Outline</button>
-<button class="hl-button" data-hl-variant="ghost" data-hl-intent="danger">Ghost</button>
-<button class="hl-button" data-hl-variant="link" data-hl-intent="primary">Link</button>`,
+        `<button class="hl-button" data-hl-intent="primary">Publish</button>
+<button class="hl-button" data-hl-variant="soft" data-hl-intent="primary">Preview</button>
+<button class="hl-button" data-hl-variant="outline">Save draft</button>
+<button class="hl-button" data-hl-variant="ghost" data-hl-intent="danger">Discard</button>
+<button class="hl-button" data-hl-variant="link" data-hl-intent="primary">View history</button>`,
+      code: snippets({
+        use: ['Button'],
+        markup: () =>
+          `<Button intent="primary">Publish</Button>
+<Button variant="soft" intent="primary">Preview</Button>
+<Button variant="outline">Save draft</Button>
+<Button variant="ghost" intent="danger">Discard</Button>
+<Button variant="link" intent="primary">View history</Button>`,
+      }),
     },
     {
       id: 'icon',
-      title: 'Icon and loading',
+      title: 'Icons and loading',
       description:
-        'Use `data-hl-icon` for square icon-only buttons and `data-hl-loading` to show a spinner.',
+        'Icon buttons are square and need an `aria-label`. In plain HTML, the loading style goes with `disabled` and `aria-busy`. The components set both for you.',
       layout: 'row',
       render: () =>
         `<button class="hl-button" data-hl-intent="primary" data-hl-icon aria-label="Add">+</button>
-<button class="hl-button" data-hl-intent="primary" data-hl-loading disabled aria-busy="true">Saving</button>
-<button class="hl-button" data-hl-variant="outline" disabled>Disabled</button>`,
+<button class="hl-button" data-hl-intent="primary" data-hl-loading disabled aria-busy="true">Saving</button>`,
+      code: snippets({
+        use: ['Button'],
+        markup: () =>
+          `<Button intent="primary" icon aria-label="Add">+</Button>
+<Button intent="primary" loading>Saving</Button>`,
+      }),
+    },
+    {
+      id: 'group',
+      title: 'Button group',
+      description: 'Wrap related buttons in `.hl-button-group` to join their edges.',
+      layout: 'row',
+      render: () =>
+        `<div class="hl-button-group" role="group" aria-label="History">
+  <button class="hl-button" data-hl-variant="outline">Undo</button>
+  <button class="hl-button" data-hl-variant="outline">Redo</button>
+</div>`,
+      code: snippets({
+        use: ['Button'],
+        markup: () =>
+          `<div className="hl-button-group" role="group" aria-label="History">
+  <Button variant="outline">Undo</Button>
+  <Button variant="outline">Redo</Button>
+</div>`,
+      }),
     },
   ],
   props: [
@@ -98,51 +102,67 @@ export const button: ComponentDoc = {
       name: 'intent',
       type: `'neutral' | 'primary' | 'danger' | 'success' | 'warning' | 'info'`,
       default: `'neutral'`,
-      description: 'Semantic color role.',
+      description: 'The color, by meaning.',
     },
     {
       name: 'variant',
       type: `'solid' | 'soft' | 'outline' | 'ghost' | 'link'`,
       default: `'solid'`,
-      description: 'Visual emphasis.',
+      description: 'How much the button stands out.',
     },
     {
       name: 'size',
       type: `'sm' | 'md' | 'lg'`,
       default: `'md'`,
-      description: 'Control height and padding.',
+      description: 'Height, padding, and font size.',
+    },
+    {
+      name: 'type',
+      type: `'button' | 'submit' | 'reset'`,
+      default: `'button'`,
+      description:
+        'The native button type. The components default to `button`, so set `submit` on the one that sends a form.',
     },
     {
       name: 'block',
       type: 'boolean',
       default: 'false',
-      description: 'Stretch to the full width of the container.',
+      description: 'Fill the width of the container.',
     },
     {
       name: 'icon',
       type: 'boolean',
       default: 'false',
-      description: 'Render a square, icon-only button.',
+      description: 'Make the button square, for a single icon.',
     },
     {
       name: 'loading',
       type: 'boolean',
       default: 'false',
-      description: 'Show a spinner and disable interaction.',
+      description: 'Show a spinner, set `aria-busy`, and disable the button.',
+    },
+    {
+      name: 'disabled',
+      type: 'boolean',
+      default: 'false',
+      description: 'Block clicks and take the button out of the tab order.',
     },
   ],
   tokens: [
-    { name: '--hl-primary', description: 'Solid background for the primary intent.' },
-    { name: '--hl-primary-hover', description: 'Hover background for the primary intent.' },
+    { name: '--hl-primary', description: 'Background of a solid primary button.' },
+    { name: '--hl-primary-fg', description: 'Text on a solid primary button.' },
+    { name: '--hl-primary-hover', description: 'Hovered background of a solid primary button.' },
+    { name: '--hl-primary-subtle', description: 'Background of a soft primary button.' },
+    { name: '--hl-border-strong', description: 'Border of the outline variant.' },
     { name: '--hl-radius-md', description: 'Corner radius.' },
     { name: '--hl-control-height-md', description: 'Default height.' },
     { name: '--hl-focus-ring', description: 'Focus outline.' },
   ],
   a11y: [
-    'Renders a real `<button>`, so Enter/Space activation, focus order, and form submission are native.',
-    'Icon-only buttons need an `aria-label`; the docs example sets one.',
-    'The loading state sets `disabled`, which both blocks clicks and removes the control from the tab order.',
-    'Focus is always visible through the shared `--hl-focus-ring` token.',
+    'A plain HTML `<button>` inside a form submits it by default. Add `type="button"` when it shouldn\'t.',
+    'An icon-only button has no text to announce, so give it an `aria-label`.',
+    'A disabled button leaves the tab order. If people need to know why an action is unavailable, keep it enabled and explain when they try.',
   ],
+  keyboard: [{ keys: 'Enter / Space', action: 'Activate the button.' }],
   related: ['badge', 'segmented-control', 'dropdown'],
 };

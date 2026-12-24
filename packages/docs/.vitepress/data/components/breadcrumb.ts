@@ -1,56 +1,67 @@
 import type { ComponentDoc } from '../types';
+import { snippets } from './_util';
 
 export const breadcrumb: ComponentDoc = {
   slug: 'breadcrumb',
   name: 'Breadcrumb',
   category: 'Navigation',
   importName: 'Breadcrumb',
-  summary: 'Breadcrumb navigation using a semantic nav and list.',
+  summary: 'Links from the home page down to this one.',
   description:
-    'Breadcrumb navigation using a semantic `<nav>` wrapping an ordered list. CSS-only, no enhancer required.',
-  status: 'stable',
-  cssOnly: true,
+    'Links from the home page down to the current one, in a native `<nav>` with an ordered list.',
   native: '<nav>',
   cssFile: 'breadcrumb.css',
   demos: [
     {
       id: 'default',
-      title: 'Breadcrumb',
+      title: 'Three levels',
       layout: 'fill',
       render: () =>
         `<nav class="hl-breadcrumb" aria-label="Breadcrumb">
   <ol>
-    <li><a href="../">Home</a></li>
-    <li><a href="../guide/getting-started">Docs</a></li>
-    <li><span aria-current="page">Components</span></li>
+    <li><a href="/">Home</a></li>
+    <li><a href="/components/">Components</a></li>
+    <li><span aria-current="page">Breadcrumb</span></li>
   </ol>
 </nav>`,
-      code: {
-        react: () =>
-          `import { Breadcrumb, BreadcrumbItem } from '@hydrateless/react';\n\n<Breadcrumb>\n  <BreadcrumbItem href="/">Home</BreadcrumbItem>\n  <BreadcrumbItem href="/docs">Docs</BreadcrumbItem>\n  <BreadcrumbItem current>Components</BreadcrumbItem>\n</Breadcrumb>`,
-        vue: () =>
-          `<script setup>\nimport { Breadcrumb, BreadcrumbItem } from '@hydrateless/vue';\n</script>\n\n<template>\n  <Breadcrumb>\n    <BreadcrumbItem href="/">Home</BreadcrumbItem>\n    <BreadcrumbItem href="/docs">Docs</BreadcrumbItem>\n    <BreadcrumbItem current>Components</BreadcrumbItem>\n  </Breadcrumb>\n</template>`,
-        svelte: () =>
-          `<script>\n  import { Breadcrumb, BreadcrumbItem } from '@hydrateless/svelte';\n</script>\n\n<Breadcrumb>\n  <BreadcrumbItem href="/">Home</BreadcrumbItem>\n  <BreadcrumbItem href="/docs">Docs</BreadcrumbItem>\n  <BreadcrumbItem current>Components</BreadcrumbItem>\n</Breadcrumb>`,
-      },
+      code: snippets({
+        use: ['Breadcrumb', 'BreadcrumbItem'],
+        markup: () =>
+          `<Breadcrumb>
+  <BreadcrumbItem href="/">Home</BreadcrumbItem>
+  <BreadcrumbItem href="/components/">Components</BreadcrumbItem>
+  <BreadcrumbItem current>Breadcrumb</BreadcrumbItem>
+</Breadcrumb>`,
+      }),
     },
   ],
   props: [
-    { name: 'href', type: 'string', description: 'Link target for an item.' },
     {
-      name: 'current',
+      name: 'BreadcrumbItem.href',
+      type: 'string',
+      description: 'Where the item leads. Without it, the item is plain text.',
+    },
+    {
+      name: 'BreadcrumbItem.current',
       type: 'boolean',
       default: 'false',
-      description: 'Marks the current page with `aria-current`.',
+      description: 'Mark the current page with `aria-current="page"` and render it as text.',
+    },
+    {
+      name: 'BreadcrumbItem.anchorProps',
+      type: 'AnchorHTMLAttributes<HTMLAnchorElement>',
+      only: ['react'],
+      description: 'Attributes for the link. Everything else goes on the list item.',
     },
   ],
   tokens: [
-    { name: '--hl-fg-subtle', description: 'Separator and inactive link color.' },
-    { name: '--hl-primary', description: 'Hovered link color.' },
+    { name: '--hl-primary', description: 'Links.' },
+    { name: '--hl-fg', description: 'The current page.' },
+    { name: '--hl-fg-subtle', description: 'Separators.' },
   ],
   a11y: [
-    'Label the `<nav>` with `aria-label="Breadcrumb"`.',
-    'Mark the current page with `aria-current="page"` and render it as text, not a link.',
+    'The `aria-label` sets this `<nav>` apart from the others on the page. The components add "Breadcrumb" by default.',
+    "The current page isn't a link, since it would lead nowhere.",
   ],
   related: ['pagination', 'menu'],
 };

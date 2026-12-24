@@ -16,6 +16,10 @@
     "hydrateless": "^0.11.0"
   },
   "devDependencies": {
+    "@fontsource-variable/familjen-grotesk": "^5.3.1",
+    "@fontsource-variable/figtree": "^5.3.1",
+    "@fontsource-variable/geist-mono": "^5.3.1",
+    "esbuild": "^0.27.7",
     "typedoc": "^0.27.0",
     "vitepress": "^1.5.0",
     "vue-tsc": "^3.3.11"

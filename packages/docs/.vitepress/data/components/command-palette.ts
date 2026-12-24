@@ -1,55 +1,97 @@
 import type { ComponentDoc } from '../types';
+import { snippets } from './_util';
 
 export const commandPalette: ComponentDoc = {
   slug: 'command-palette',
   name: 'Command Palette',
   category: 'Actions & Overlays',
   importName: 'Command',
-  summary: 'A filterable list of commands with keyboard navigation.',
+  summary: 'A searchable list of commands.',
   description:
-    "A filterable list of commands with keyboard navigation, group hiding, and an empty state. Render it inline, or drop it inside a `<dialog>` and open it with a hotkey. Without JavaScript the full list simply renders; the root is marked `data-hl-ready` once filtering is live. The filter query is the component's value.",
-  status: 'stable',
-  cssOnly: false,
-  native: '<input> + listbox',
+    'A searchable list of commands that people can run without leaving the keyboard. Put it on the page, or put it in a `<dialog>` and give it a shortcut.',
+  withoutJs: 'The full list, without search',
+  native: '<input>',
   cssFile: 'command-palette.css',
-  enhancer: {
-    fn: 'enhanceCommand',
-    subpath: '@hydrateless/enhancers/command',
-    signature:
-      'enhanceCommand(container, { hotkey, closeOnCommand, defaultValue, defaultOpen, onValueChange, onOpenChange, onCommand })',
-  },
+  enhancer: { fn: 'enhanceCommand', subpath: '@hydrateless/enhancers/command' },
   demos: [
     {
       id: 'default',
-      title: 'Command palette',
+      title: 'On the page',
       description:
-        'Type to filter, navigate with `Up`/`Down` (and `PageUp`/`PageDown` in steps of ten), and run with `Enter`. `Esc` clears a non-empty query first, then closes the hosting `<dialog>`.',
-      layout: 'fill',
+        'Search for "new," or for "create," which matches the same command through its keywords. `Esc` clears the search.',
+      layout: 'column',
       render: () =>
-        `<div class="hl-command" data-hl-command style="max-width:22rem">
-  <input class="hl-command-input hl-input" data-hl-command-input placeholder="Type a command" aria-label="Command" />
-  <div class="hl-command-empty" data-hl-command-empty hidden>No results found.</div>
+        `<div class="hl-command" data-hl-command>
+  <input class="hl-command-input hl-input" data-hl-command-input aria-label="Command" placeholder="Type a command" />
+  <div class="hl-command-empty" data-hl-command-empty hidden>No commands found.</div>
   <div class="hl-command-list" data-hl-command-list role="listbox" aria-label="Commands">
-    <div class="hl-command-group" data-hl-command-group role="group" aria-labelledby="demo-cmd-actions">
-      <div class="hl-command-group-label" id="demo-cmd-actions">Actions</div>
-      <div role="option" data-hl-value="new" data-hl-keywords="create">New File</div>
-      <div role="option" data-hl-value="open">Open</div>
+    <div class="hl-command-group" data-hl-command-group role="group" aria-labelledby="command-files">
+      <div class="hl-command-group-label" id="command-files">Files</div>
+      <div role="option" data-hl-value="new" data-hl-keywords="create">New file</div>
+      <div role="option" data-hl-value="open">Open file</div>
     </div>
-    <div class="hl-command-group" data-hl-command-group role="group" aria-labelledby="demo-cmd-nav">
-      <div class="hl-command-group-label" id="demo-cmd-nav">Navigation</div>
-      <div role="option" data-hl-value="settings" data-hl-keywords="preferences">Go to Settings</div>
-      <div role="option" data-hl-value="docs">Open Docs</div>
+    <div class="hl-command-group" data-hl-command-group role="group" aria-labelledby="command-go">
+      <div class="hl-command-group-label" id="command-go">Go to</div>
+      <div role="option" data-hl-value="settings" data-hl-keywords="preferences">Settings</div>
+      <div role="option" data-hl-value="docs">Documentation</div>
     </div>
   </div>
 </div>`,
-      code: {
-        react: () =>
-          `import {\n  Command,\n  CommandInput,\n  CommandList,\n  CommandGroup,\n  CommandItem,\n  CommandEmpty,\n} from '@hydrateless/react';\n\n<Command hotkey="k" onCommand={(value) => console.log(value)} onQueryChange={(query) => console.log(query)}>\n  <CommandInput aria-label="Command" placeholder="Type a command" />\n  <CommandEmpty>No results found.</CommandEmpty>\n  <CommandList aria-label="Commands">\n    <CommandGroup label="Actions">\n      <CommandItem value="new" keywords="create">New File</CommandItem>\n      <CommandItem value="open">Open</CommandItem>\n    </CommandGroup>\n  </CommandList>\n</Command>`,
-        vue: () =>
-          `<script setup>\nimport { ref } from 'vue';\nimport {\n  Command,\n  CommandInput,\n  CommandList,\n  CommandGroup,\n  CommandItem,\n  CommandEmpty,\n} from '@hydrateless/vue';\nconst query = ref('');\n</script>\n\n<template>\n  <Command v-model:query="query" hotkey="k" @command="(value) => console.log(value)">\n    <CommandInput aria-label="Command" placeholder="Type a command" />\n    <CommandEmpty>No results found.</CommandEmpty>\n    <CommandList aria-label="Commands">\n      <CommandGroup label="Actions">\n        <CommandItem value="new" keywords="create">New File</CommandItem>\n        <CommandItem value="open">Open</CommandItem>\n      </CommandGroup>\n    </CommandList>\n  </Command>\n</template>`,
-        svelte: () =>
-          `<script>\n  import {\n    Command,\n    CommandInput,\n    CommandList,\n    CommandGroup,\n    CommandItem,\n    CommandEmpty,\n  } from '@hydrateless/svelte';\n  let query = $state('');\n</script>\n\n<Command bind:query hotkey="k" onCommand={(value) => console.log(value)}>\n  <CommandInput aria-label="Command" placeholder="Type a command" />\n  <CommandEmpty>No results found.</CommandEmpty>\n  <CommandList aria-label="Commands">\n    <CommandGroup>\n      {#snippet label()}Actions{/snippet}\n      <CommandItem value="new" keywords="create">New File</CommandItem>\n      <CommandItem value="open">Open</CommandItem>\n    </CommandGroup>\n  </CommandList>\n</Command>`,
-      },
+      code: snippets({
+        use: [
+          'Command',
+          'CommandEmpty',
+          'CommandGroup',
+          'CommandInput',
+          'CommandItem',
+          'CommandList',
+        ],
+        script: `const run = (value) => console.log(value);`,
+        markup: () =>
+          `<Command onCommand={run}>
+  <CommandInput aria-label="Command" placeholder="Type a command" />
+  <CommandEmpty>No commands found.</CommandEmpty>
+  <CommandList aria-label="Commands">
+    <CommandGroup label="Files">
+      <CommandItem value="new" keywords="create">New file</CommandItem>
+      <CommandItem value="open">Open file</CommandItem>
+    </CommandGroup>
+    <CommandGroup label="Go to">
+      <CommandItem value="settings" keywords="preferences">Settings</CommandItem>
+      <CommandItem value="docs">Documentation</CommandItem>
+    </CommandGroup>
+  </CommandList>
+</Command>`,
+        tweak: {
+          svelte: (markup) =>
+            markup.replace(
+              /^( *)<CommandGroup label="([^"]*)">/gm,
+              '$1<CommandGroup>\n$1  {#snippet label()}$2{/snippet}',
+            ),
+        },
+      }),
+    },
+    {
+      id: 'dialog',
+      title: 'In a dialog, with a shortcut',
+      description:
+        'Inside a `<dialog>`, `data-hl-hotkey="j"` opens the palette with `Ctrl + J`, or `Cmd + J` on a Mac. Running a command closes it.',
+      layout: 'center',
+      render: () =>
+        `<button class="hl-button" data-hl-variant="outline" command="show-modal" commandfor="palette">
+  Search commands <kbd class="hl-kbd">Ctrl J</kbd>
+</button>
+<dialog class="hl-modal" id="palette" closedby="any" aria-label="Commands">
+  <div class="hl-command" data-hl-command data-hl-hotkey="j">
+    <input class="hl-command-input hl-input" data-hl-command-input aria-label="Command" placeholder="Type a command" />
+    <div class="hl-command-empty" data-hl-command-empty hidden>No commands found.</div>
+    <div class="hl-command-list" data-hl-command-list role="listbox" aria-label="Commands">
+      <div role="option" data-hl-value="new">New file</div>
+      <div role="option" data-hl-value="open">Open file</div>
+      <div role="option" data-hl-value="settings">Settings</div>
+    </div>
+  </div>
+</dialog>`,
     },
   ],
   props: [
@@ -57,78 +99,93 @@ export const commandPalette: ComponentDoc = {
       name: 'query',
       type: 'string',
       description:
-        'Controlled filter query; pair with `onQueryChange` (Vue: `v-model:query`, Svelte: `bind:query`).',
+        'The search text, when your own code controls it. In Vue, use `v-model:query`. In Svelte, use `bind:query`.',
     },
     {
       name: 'defaultQuery',
       type: 'string',
       default: `''`,
-      description: 'Uncontrolled initial query.',
+      description: 'The search text at first.',
     },
     {
       name: 'onQueryChange',
       type: '(query: string) => void',
-      description: 'Called with the filter query after every change.',
+      only: ['react', 'svelte'],
+      description: 'Called whenever the search text changes.',
     },
     {
       name: 'onCommand',
       type: '(value: string, item: HTMLElement) => void',
-      description: 'Called when a command runs (Vue: the `command` emit).',
+      description: 'Called with the value of the command someone runs. In Vue, use `@command`.',
     },
     {
       name: 'hotkey',
       type: 'string',
       description:
-        'Key that, with Cmd/Ctrl, opens the hosting `<dialog>`, e.g. `"k"`; rendered as `data-hl-hotkey`.',
-    },
-    {
-      name: 'CommandItem.value',
-      type: 'string',
-      required: true,
-      description: 'Value reported by `onCommand`; rendered as `data-hl-value`.',
+        'A key that opens the surrounding `<dialog>` together with `Ctrl` or `Cmd`. It does nothing outside a dialog.',
     },
     {
       name: 'CommandGroup.label',
       type: 'string',
       description:
-        'Heading shown above the group. In Vue it is a prop or the `label` slot; in Svelte it is the `label` snippet.',
+        "A heading for the group. In React, it can be any node. In Vue, it can also be a slot. In Svelte, it's a snippet.",
+    },
+    {
+      name: 'CommandItem.value',
+      type: 'string',
+      required: true,
+      description: 'What `onCommand` receives.',
     },
     {
       name: 'CommandItem.keywords',
       type: 'string',
-      description: 'Extra terms the filter matches against, rendered as `data-hl-keywords`.',
+      description: 'More words that should find this command.',
+    },
+    {
+      name: 'CommandItem.icon',
+      type: 'ReactNode',
+      only: ['react'],
+      description: "An icon before the label. In Vue it's a slot, and in Svelte it's a snippet.",
+    },
+    {
+      name: 'CommandInput.styled',
+      type: 'boolean',
+      default: 'true',
+      description: 'Apply the `hl-input` class. Turn it off to bring your own styles.',
     },
   ],
   events: [
     {
       name: 'hl:command',
       detail: '{ value: string, item: HTMLElement }',
-      description:
-        'Cancelable CustomEvent when a command runs; `preventDefault()` to handle navigation yourself.',
+      description: 'Someone ran a command. Call `preventDefault()` to keep the dialog open.',
     },
-    {
-      name: 'hl:change',
-      detail: '{ value: string }',
-      description:
-        'Fires when the filter query changes (also the `onValueChange` enhancer callback).',
-    },
+    { name: 'hl:change', detail: '{ value: string }', description: 'The search text changed.' },
     {
       name: 'hl:open-change',
       detail: '{ open: boolean }',
-      description:
-        'Fires when the hosting `<dialog>` opens or closes (also the `onOpenChange` enhancer callback). The enhancer API exposes `open`/`setOpen` for it.',
+      description: 'The surrounding dialog opened or closed.',
     },
   ],
   tokens: [
     { name: '--hl-overlay', description: 'Palette background.' },
-    { name: '--hl-border', description: 'Palette border.' },
-    { name: '--hl-primary-subtle', description: 'Active item highlight.' },
-    { name: '--hl-focus-ring', description: 'Focus ring on the input.' },
+    { name: '--hl-border', description: 'Line below the search input.' },
+    { name: '--hl-primary-subtle', description: 'Background of the highlighted command.' },
+    { name: '--hl-fg-muted', description: 'Group labels.' },
+    { name: '--hl-radius-lg', description: 'Corner radius.' },
   ],
   a11y: [
-    'The input is `role="combobox"` controlling the `role="listbox"`, tracked with `aria-activedescendant`.',
-    'Filtering matches visible text plus any `data-hl-keywords`; groups with no visible options are hidden.',
-    '`Esc` clears the query before it closes the dialog, so a mistyped search never dismisses the palette by surprise.',
+    'Focus stays in the search input, and `aria-activedescendant` points at the highlighted command.',
+    'Label the input, the list, and the dialog if there is one.',
+    'Every command should also be available somewhere else. Not everyone will find the palette.',
+  ],
+  keyboard: [
+    { keys: 'Ctrl + key / Cmd + key', action: 'Open the surrounding dialog.' },
+    { keys: 'Down / Up', action: 'Move through the commands.' },
+    { keys: 'Home / End', action: 'Move to the first or last command.' },
+    { keys: 'PageDown / PageUp', action: 'Move ten commands at a time.' },
+    { keys: 'Enter', action: 'Run the highlighted command.' },
+    { keys: 'Esc', action: "Clear the search. If it's already empty, close the dialog." },
   ],
   related: ['combobox', 'modal', 'dropdown'],
 };

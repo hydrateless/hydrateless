@@ -69,7 +69,7 @@ export interface DemoDef {
   /** Optional supporting prose. */
   description?: string;
   /** How the live preview lays its children out. */
-  layout?: 'row' | 'column' | 'center' | 'fill';
+  layout?: 'row' | 'column' | 'center' | 'fill' | 'stack' | 'split';
   /** Interactive controls; omit for a static example. */
   knobs?: Knob[];
   /** Returns the live HTML markup the preview renders and enhances. */
@@ -85,6 +85,8 @@ export interface PropDef {
   default?: string;
   description: string;
   required?: boolean;
+  /** The bindings that have this prop, when it isn't all three. */
+  only?: Exclude<Framework, 'html'>[];
 }
 
 /** A documented event or change callback. */
@@ -94,6 +96,14 @@ export interface EventDef {
   /** Shape of the event detail or callback argument. */
   detail?: string;
   description: string;
+}
+
+/** One row of a component's keyboard table. */
+export interface KeyDef {
+  /** Keys as shown, e.g. `Home / End` or `Shift + Tab`. */
+  keys: string;
+  /** What pressing them does. */
+  action: string;
 }
 
 /** A CSS custom property the component reads, for the tokens table. */
@@ -108,8 +118,6 @@ export interface EnhancerRef {
   fn: string;
   /** Import subpath, e.g. `@hydrateless/enhancers/modal`. */
   subpath: string;
-  /** One-line call signature for the docs. */
-  signature?: string;
 }
 
 /** The complete, data-driven description of one component. */
@@ -121,9 +129,10 @@ export interface ComponentDoc {
   summary: string;
   /** Intro paragraph(s) for the page. Plain prose; no markdown headings. */
   description: string;
-  status?: 'stable' | 'beta';
-  /** True when the component is fully functional with no JavaScript. */
-  cssOnly?: boolean;
+  /** Nothing useful renders until the enhancer runs. */
+  needsJs?: true;
+  /** What still works before the enhancer loads. Required alongside `enhancer`. */
+  withoutJs?: string;
   /** Native element(s) the component builds on, e.g. `<details>`. */
   native?: string;
   /** Enhancer metadata when the component has optional JS. */
@@ -137,5 +146,6 @@ export interface ComponentDoc {
   events?: EventDef[];
   tokens?: TokenRef[];
   a11y?: string[];
+  keyboard?: KeyDef[];
   related?: string[];
 }

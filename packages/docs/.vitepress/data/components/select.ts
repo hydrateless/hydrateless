@@ -1,16 +1,14 @@
 import type { ComponentDoc } from '../types';
-import { attr } from './_util';
+import { attr, inputValueProps, snippets, unless } from './_util';
 
 export const select: ComponentDoc = {
   slug: 'select',
   name: 'Select',
   category: 'Forms',
   importName: 'Select',
-  summary: 'A native select with a CSS-drawn caret.',
+  summary: 'A native select with a matching caret.',
   description:
-    'A native `<select>` styled with the `hl-select` primitive. The wrapper draws a custom caret in pure CSS while the native control keeps full keyboard and mobile behavior. No JavaScript.',
-  status: 'stable',
-  cssOnly: true,
+    'A native `<select>` that matches the other form controls. It opens the platform picker people already know, including the full-screen one on phones.',
   native: '<select>',
   cssFile: 'select.css',
   demos: [
@@ -25,44 +23,57 @@ export const select: ComponentDoc = {
       ],
       render: (v) =>
         `<span class="hl-select-wrapper">
-  <select aria-label="Number" class="hl-select"${v.size !== 'md' ? attr('data-hl-size', v.size) : ''}${attr('data-hl-invalid', v.invalid)}${attr('aria-invalid', v.invalid ? 'true' : '')}${attr('disabled', v.disabled)}>
-    <option>One</option>
-    <option>Two</option>
-    <option>Three</option>
+  <select class="hl-select" aria-label="Digest"${unless('md', 'data-hl-size', v.size)}${attr('aria-invalid', v.invalid ? 'true' : '')}${attr('disabled', v.disabled)}>
+    <option value="daily">Every day</option>
+    <option value="weekly" selected>Every week</option>
+    <option value="never">Never</option>
   </select>
 </span>`,
-      code: {
-        react: (v) =>
-          `import { Select } from '@hydrateless/react';\n\n<Select aria-label="Number"${v.size !== 'md' ? ` size="${v.size}"` : ''}${v.invalid ? ' invalid' : ''}${v.disabled ? ' disabled' : ''} defaultValue="1">\n  <option value="1">One</option>\n  <option value="2">Two</option>\n  <option value="3">Three</option>\n</Select>`,
-        vue: (v) =>
-          `<script setup>\nimport { ref } from 'vue';\nimport { Select } from '@hydrateless/vue';\nconst value = ref('1');\n</script>\n\n<template>\n  <Select aria-label="Number"${v.size !== 'md' ? ` size="${v.size}"` : ''}${v.invalid ? ' invalid' : ''}${v.disabled ? ' disabled' : ''} v-model="value">\n    <option value="1">One</option>\n    <option value="2">Two</option>\n    <option value="3">Three</option>\n  </Select>\n</template>`,
-        svelte: (v) =>
-          `<script>\n  import { Select } from '@hydrateless/svelte';\n  let value = $state('1');\n</script>\n\n<Select aria-label="Number"${v.size !== 'md' ? ` size="${v.size}"` : ''}${v.invalid ? ' invalid' : ''}${v.disabled ? ' disabled' : ''} bind:value>\n  <option value="1">One</option>\n  <option value="2">Two</option>\n  <option value="3">Three</option>\n</Select>`,
-      },
+      code: snippets({
+        use: ['Select'],
+        model: { prop: 'value', as: 'digest', initial: `'weekly'` },
+        markup: (v) =>
+          `<Select $model aria-label="Digest"${unless('md', 'size', v.size)}${attr('invalid', v.invalid)}${attr('disabled', v.disabled)}>
+  <option value="daily">Every day</option>
+  <option value="weekly">Every week</option>
+  <option value="never">Never</option>
+</Select>`,
+      }),
     },
   ],
   props: [
+    ...inputValueProps(),
+    {
+      name: 'options',
+      type: '{ label: ReactNode; value: string; disabled?: boolean }[]',
+      only: ['react'],
+      description: 'Render the options from data instead of writing `<option>` elements.',
+    },
     {
       name: 'size',
       type: `'sm' | 'md' | 'lg'`,
       default: `'md'`,
-      description: 'Control height and font size.',
+      description: 'Height and font size. This replaces the native `size` attribute.',
     },
     {
       name: 'invalid',
       type: 'boolean',
       default: 'false',
-      description: 'Apply the error state and set `aria-invalid`.',
+      description: 'Show the error border and set `aria-invalid`.',
     },
   ],
   tokens: [
-    { name: '--hl-border', description: 'Resting border color.' },
-    { name: '--hl-ring', description: 'Focus ring color.' },
+    { name: '--hl-border-strong', description: 'Border at rest.' },
+    { name: '--hl-ring', description: 'Border when focused.' },
+    { name: '--hl-focus-shadow', description: 'Halo when focused.' },
+    { name: '--hl-fg-muted', description: 'Caret color.' },
     { name: '--hl-radius-md', description: 'Corner radius.' },
+    { name: '--hl-control-height-md', description: 'Default height.' },
   ],
   a11y: [
-    'A native `<select>`, so the platform picker, type-ahead, and keyboard all work.',
-    'The caret is decorative CSS and never intercepts pointer or assistive interaction.',
+    'Give it a visible label, either with [Field](/components/field) or a `<label>` of your own.',
+    'The wrapper draws the caret. It ignores clicks, so the whole control opens the picker.',
+    'If people need to search a long list, use a [Combobox](/components/combobox) instead.',
   ],
-  related: ['combobox', 'input', 'field'],
+  related: ['combobox', 'radio-group', 'field'],
 };

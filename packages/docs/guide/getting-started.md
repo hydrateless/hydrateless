@@ -1,120 +1,96 @@
+---
+description: Install Hydrateless, add the stylesheet, and put your first component on a page.
+---
+
 # Getting Started
 
-Hydrateless is a lightweight component library that delivers accessible,
-themeable UI primitives using semantic HTML and modern CSS first, with no
-JavaScript by default. It relies on native browser capabilities such as
-`<details>`, `<dialog>`, and the `:has()` selector to keep runtime cost near
-zero, then selectively auto-loads tiny JavaScript enhancers only when an
-interaction truly requires it.
+Hydrateless is a stylesheet for HTML you already know how to write. Most of its
+components need nothing else. The rest work without JavaScript and get better
+with a small script, called an enhancer.
+
+You can use it in plain HTML, in templates from any server, or through
+components for [React](/frameworks/react), [Vue](/frameworks/vue), and
+[Svelte](/frameworks/svelte).
 
 ## Install
 
-Pick the packages you need:
-
-For CSS only:
-
-<InstallTabs packages="hydrateless" />
-
-For CSS with automatic enhancement:
-
 <InstallTabs packages="hydrateless @hydrateless/auto" />
 
-For CSS with manually selected enhancers:
+`hydrateless` is the CSS. `@hydrateless/auto` loads enhancers when a page needs
+them, and you can leave it out until then. If you don't have a build step, use
+the [CDN files](/guide/cdn) instead.
 
-<InstallTabs packages="hydrateless @hydrateless/enhancers" />
+## Add the styles
 
-Prefer no build step at all? Jump to [CDN Usage](./cdn).
-
-## Import the CSS
-
-Import everything:
+Import the whole stylesheet, which is about 10 kB compressed:
 
 ```css
 @import 'hydrateless';
 ```
 
-Or import individual layers and components for the smallest possible payload:
+Or import only what you use. The first three files are the base that every
+component needs:
 
 ```css
 @import 'hydrateless/reset.css';
 @import 'hydrateless/tokens.css';
 @import 'hydrateless/theme.css';
-@import 'hydrateless/accordion.css';
-@import 'hydrateless/tabs.css';
+@import 'hydrateless/button.css';
+@import 'hydrateless/modal.css';
 ```
 
-## Add JS enhancers (optional)
+## Add a component
 
-Most components work with CSS alone. For components that need JavaScript (tabs,
-modals, focus traps), you have two options.
+Classes that start with `hl-` add the styles. Attributes that start with
+`data-hl-` set options, such as the color of a button.
 
-**Option A: Auto-init.** Import once and forget. It scans the DOM for
-`data-hl-*` attributes, lazy-loads only the enhancers that are needed, and
-keeps watching so dynamically added markup is enhanced too.
+This dialog opens and closes with plain HTML. Turn the JavaScript switch off and
+try it again:
+
+<Example component="modal" id="default" />
+
+Copy it into your page, or pick something else from the
+[components](/components/).
+
+## Add the enhancers
+
+HTML can't do everything. It has no way to move through tabs with the arrow
+keys, filter a list as you type, or show a toast. Enhancers add those parts.
+
+### Let the page decide
+
+Import the auto-loader once:
 
 ```js
 import '@hydrateless/auto';
 ```
 
-**Option B: Manual.** Import specific enhancers and call them yourself. Each
-returns a handle with the component's imperative API and a `destroy` teardown.
+It looks for attributes such as `data-hl-tabs`, loads the enhancers for the
+components it finds, and keeps watching for new ones. The loader is about 1 kB
+compressed, and each enhancer is between 1 and 5 kB.
+
+### Or call them yourself
+
+Import an enhancer from `@hydrateless/enhancers` when you want its methods or
+callbacks:
 
 ```js
-import { enhanceTabs } from '@hydrateless/enhancers/tabs';
 import { enhanceModal } from '@hydrateless/enhancers/modal';
 
-const tabs = enhanceTabs(document);
-const modal = enhanceModal(document, { onOpenChange: (open) => console.log(open) });
+const modal = enhanceModal(document, {
+  onOpenChange: (open) => console.log(open),
+});
 
-tabs.api?.setValue('install');
 modal.api?.setOpen(true);
-// later: tabs.destroy(); modal.destroy();
 ```
 
-## Write semantic HTML
-
-Components use standard HTML elements with `.hl-*` classes for visual styling
-and optional `data-hl-*` attributes to opt into JavaScript enhancers:
-
-<Demo layout="fill">
-  <div class="hl-tabs" data-hl-tabs style="width:100%">
-    <div role="tablist" aria-label="Hydrateless overview">
-      <button role="tab" aria-selected="true" id="intro-overview" aria-controls="intro-overview-panel">Overview</button>
-      <button role="tab" aria-selected="false" tabindex="-1">Features</button>
-      <button role="tab" aria-selected="false" tabindex="-1">Install</button>
-    </div>
-    <div role="tabpanel" id="intro-overview-panel" aria-labelledby="intro-overview" tabindex="0"><p style="margin:0">Hydrateless delivers accessible UI primitives with zero runtime cost by default.</p></div>
-    <div role="tabpanel" tabindex="0" hidden><p style="margin:0">CSS-first components, optional JS enhancers, auto-init, design tokens, and full ARIA support.</p></div>
-    <div role="tabpanel" tabindex="0" hidden><p style="margin:0"><code>npm install hydrateless @hydrateless/auto</code></p></div>
-  </div>
-</Demo>
-
-```html
-<div class="hl-tabs" data-hl-tabs>
-  <div role="tablist" aria-label="Hydrateless overview">
-    <button
-      role="tab"
-      aria-selected="true"
-      id="intro-overview"
-      aria-controls="intro-overview-panel"
-    >
-      Overview
-    </button>
-    <button role="tab" aria-selected="false" tabindex="-1">Features</button>
-    <button role="tab" aria-selected="false" tabindex="-1">Install</button>
-  </div>
-  <div role="tabpanel" id="intro-overview-panel" aria-labelledby="intro-overview" tabindex="0">
-    ...
-  </div>
-  <div role="tabpanel" tabindex="0" hidden>...</div>
-  <div role="tabpanel" tabindex="0" hidden>...</div>
-</div>
-```
+Every enhancer works the same way. The [Enhancer API](/reference) covers what
+they accept and return.
 
 ## Next steps
 
-- Explore the [components](/components/): forms, actions & overlays,
-  disclosure, feedback, data display, and navigation primitives.
-- Learn about [theming](./theming) and [dark mode](./dark-mode).
-- Using a framework? See the [React](/frameworks/react), [Vue](/frameworks/vue),
-  [Svelte](/frameworks/svelte), and [Astro](/frameworks/astro) guides.
+- Make it look like your site with [theming](/guide/theming) or the
+  [theme studio](/playground/theme).
+- Check the [browser support](/guide/browser-support).
+- Read about [accessibility](/guide/accessibility), including what you still
+  need to do yourself.

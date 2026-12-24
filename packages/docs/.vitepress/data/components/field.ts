@@ -1,101 +1,234 @@
 import type { ComponentDoc } from '../types';
+import { snippets } from './_util';
 
 export const field: ComponentDoc = {
   slug: 'field',
   name: 'Field',
   category: 'Forms',
   importName: 'Field',
-  summary: 'An accessible layout wrapper for one form control.',
+  summary: 'A label, help text, and error message for one control.',
   description:
-    'An accessible layout wrapper for a single form control: a label, the control, optional help text, and a validation message, all wired together. In the framework bindings, Hydrateless inputs placed inside a `Field` pick up its `id`, `aria-describedby`, `aria-invalid`, and `required` automatically; `useField()` exposes the same wiring for custom controls. CSS-only.',
-  status: 'stable',
-  cssOnly: true,
+    'The label, help text, and error message around one form control. The framework components connect them for you, so any Hydrateless input inside a `Field` gets the right `id` and ARIA attributes.',
   cssFile: 'field.css',
   demos: [
     {
       id: 'default',
-      title: 'Field',
-      layout: 'fill',
+      title: 'With help text',
+      layout: 'column',
       render: () =>
-        `<div class="hl-field" style="max-width:20rem">
-  <label class="hl-label" for="demo-email" data-hl-required>Email</label>
-  <input class="hl-input" id="demo-email" type="email" required aria-describedby="demo-email-help" placeholder="you@example.com" />
-  <p class="hl-help" id="demo-email-help">We never share it.</p>
+        `<div class="hl-field">
+  <label class="hl-label" for="email" data-hl-required>Email</label>
+  <input class="hl-input" id="email" type="email" required aria-describedby="email-help" placeholder="you@example.com" />
+  <p class="hl-help" id="email-help">We'll only use it to send receipts.</p>
 </div>`,
-      code: {
-        react: () =>
-          `import { Field, FieldLabel, FieldHelp, Input } from '@hydrateless/react';\n\n<Field required>\n  <FieldLabel>Email</FieldLabel>\n  <Input type="email" placeholder="you@example.com" />\n  <FieldHelp>We never share it.</FieldHelp>\n</Field>`,
-        vue: () =>
-          `<script setup>\nimport { Field, FieldLabel, FieldHelp, Input } from '@hydrateless/vue';\n</script>\n\n<template>\n  <Field required>\n    <FieldLabel>Email</FieldLabel>\n    <Input type="email" placeholder="you@example.com" />\n    <FieldHelp>We never share it.</FieldHelp>\n  </Field>\n</template>`,
-        svelte: () =>
-          `<script>\n  import { Field, FieldLabel, FieldHelp, Input } from '@hydrateless/svelte';\n</script>\n\n<Field required>\n  <FieldLabel>Email</FieldLabel>\n  <Input type="email" placeholder="you@example.com" />\n  <FieldHelp>We never share it.</FieldHelp>\n</Field>`,
-      },
+      code: snippets({
+        use: ['Field', 'Input'],
+        markup: () =>
+          `<Field label="Email" description="We'll only use it to send receipts." required>
+  <Input type="email" placeholder="you@example.com" />
+</Field>`,
+      }),
     },
     {
       id: 'invalid',
-      title: 'Invalid state',
+      title: 'With an error',
       description:
-        'Add `data-hl-invalid` to the field, `aria-invalid="true"` to the control, and render an `.hl-error` message referenced by `aria-describedby`.',
-      layout: 'fill',
+        'In HTML, mark the field and the control, then point `aria-describedby` at the message. In the components, passing `error` does all three.',
+      layout: 'column',
       render: () =>
-        `<div class="hl-field" data-hl-invalid style="max-width:20rem">
-  <label class="hl-label" for="demo-email-bad" data-hl-required>Email</label>
-  <input class="hl-input" id="demo-email-bad" type="email" required aria-invalid="true" aria-describedby="demo-email-error" value="not-an-email" />
-  <p class="hl-error" id="demo-email-error">Enter a valid email address.</p>
+        `<div class="hl-field" data-hl-invalid>
+  <label class="hl-label" for="work-email" data-hl-required>Email</label>
+  <input class="hl-input" id="work-email" type="email" required aria-invalid="true" aria-describedby="work-email-error" value="ada@example" />
+  <p class="hl-error" id="work-email-error">Add the end of the address, such as .com or .org.</p>
 </div>`,
-      code: {
-        react: () =>
-          `import { Field, FieldLabel, FieldError, Input } from '@hydrateless/react';\n\n<Field required invalid>\n  <FieldLabel>Email</FieldLabel>\n  <Input type="email" defaultValue="not-an-email" />\n  <FieldError>Enter a valid email address.</FieldError>\n</Field>`,
-        vue: () =>
-          `<script setup>\nimport { Field, FieldLabel, FieldError, Input } from '@hydrateless/vue';\n</script>\n\n<template>\n  <Field required invalid>\n    <FieldLabel>Email</FieldLabel>\n    <Input type="email" model-value="not-an-email" />\n    <FieldError>Enter a valid email address.</FieldError>\n  </Field>\n</template>`,
-        svelte: () =>
-          `<script>\n  import { Field, FieldLabel, FieldError, Input } from '@hydrateless/svelte';\n</script>\n\n<Field required invalid>\n  <FieldLabel>Email</FieldLabel>\n  <Input type="email" value="not-an-email" />\n  <FieldError>Enter a valid email address.</FieldError>\n</Field>`,
-      },
+      code: snippets({
+        use: ['Field', 'Input'],
+        model: { prop: 'value', as: 'email', initial: `'ada@example'` },
+        markup: () =>
+          `<Field label="Email" error="Add the end of the address, such as .com or .org." required>
+  <Input $model type="email" />
+</Field>`,
+      }),
+    },
+    {
+      id: 'parts',
+      title: 'From parts',
+      description:
+        'When you need more than text, compose the pieces yourself. They pick up the same wiring from the `Field` around them.',
+      layout: 'column',
+      render: () =>
+        `<div class="hl-field">
+  <label class="hl-label" for="handle">Username</label>
+  <input class="hl-input" id="handle" aria-describedby="handle-help" />
+  <p class="hl-help" id="handle-help">See the <a href="/guide/forms">naming rules</a>.</p>
+</div>`,
+      code: snippets({
+        use: ['Field', 'FieldHelp', 'FieldLabel', 'Input'],
+        markup: () =>
+          `<Field>
+  <FieldLabel>Username</FieldLabel>
+  <Input />
+  <FieldHelp>
+    See the <a href="/guide/forms">naming rules</a>.
+  </FieldHelp>
+</Field>`,
+      }),
     },
     {
       id: 'custom-control',
-      title: 'Custom controls with useField',
+      title: 'Custom controls',
       description:
-        'Any control can join a `Field`. `useField()` returns `{ id, describedBy, invalid, required }` (or `null` outside a `Field`) so you can wire your own element.',
-      layout: 'fill',
+        '`useField()` hands the wiring to any control of your own. It returns `{ id, describedBy, invalid, required }`, or `null` outside a `Field`.',
+      layout: 'column',
       render: () =>
-        `<div class="hl-field" style="max-width:20rem">
-  <label class="hl-label" for="demo-color">Accent color</label>
-  <input id="demo-color" type="color" value="#2563eb" aria-describedby="demo-color-help" />
-  <p class="hl-help" id="demo-color-help">Used for links and buttons.</p>
+        `<div class="hl-field">
+  <label class="hl-label" for="accent">Accent color</label>
+  <input id="accent" type="color" value="#7f4691" aria-describedby="accent-help" />
+  <p class="hl-help" id="accent-help">Used for links and buttons.</p>
 </div>`,
       code: {
         react: () =>
-          `import { Field, FieldLabel, FieldHelp, useField } from '@hydrateless/react';\n\nfunction ColorInput() {\n  const field = useField();\n  return (\n    <input\n      type="color"\n      id={field?.id}\n      aria-describedby={field?.describedBy}\n      aria-invalid={field?.invalid || undefined}\n      required={field?.required}\n    />\n  );\n}\n\n<Field>\n  <FieldLabel>Accent color</FieldLabel>\n  <ColorInput />\n  <FieldHelp>Used for links and buttons.</FieldHelp>\n</Field>`,
+          `import { Field, useField } from '@hydrateless/react';
+
+function ColorInput() {
+  const field = useField();
+  return (
+    <input
+      type="color"
+      id={field?.id}
+      aria-describedby={field?.describedBy}
+      aria-invalid={field?.invalid || undefined}
+      required={field?.required}
+    />
+  );
+}
+
+export default function Example() {
+  return (
+    <Field label="Accent color" description="Used for links and buttons.">
+      <ColorInput />
+    </Field>
+  );
+}`,
         vue: () =>
-          `<!-- ColorInput.vue -->\n<script setup>\nimport { useField } from '@hydrateless/vue';\nconst field = useField();\n</script>\n\n<template>\n  <input\n    type="color"\n    :id="field?.id"\n    :aria-describedby="field?.describedBy"\n    :aria-invalid="field?.invalid || undefined"\n    :required="field?.required"\n  />\n</template>`,
+          `<!-- ColorInput.vue, for use inside <Field> -->
+<script setup>
+import { useField } from '@hydrateless/vue';
+
+const field = useField();
+</script>
+
+<template>
+  <input
+    type="color"
+    :id="field?.id"
+    :aria-describedby="field?.describedBy"
+    :aria-invalid="field?.invalid || undefined"
+    :required="field?.required"
+  />
+</template>`,
         svelte: () =>
-          `<!-- ColorInput.svelte -->\n<script>\n  import { useField } from '@hydrateless/svelte';\n  const field = useField();\n</script>\n\n<input\n  type="color"\n  id={field?.id}\n  aria-describedby={field?.describedBy}\n  aria-invalid={field?.invalid || undefined}\n  required={field?.required}\n/>`,
+          `<!-- ColorInput.svelte, for use inside <Field> -->
+<script>
+  import { useField } from '@hydrateless/svelte';
+
+  const field = useField();
+</script>
+
+<input
+  type="color"
+  id={field?.id}
+  aria-describedby={field?.describedBy}
+  aria-invalid={field?.invalid || undefined}
+  required={field?.required}
+/>`,
       },
+    },
+    {
+      id: 'fieldset',
+      title: 'Groups of controls',
+      description:
+        'For a set of radios or checkboxes, use a fieldset. Its legend names the whole group.',
+      layout: 'column',
+      render: () =>
+        `<fieldset class="hl-fieldset">
+  <legend class="hl-legend">Shipping</legend>
+  <div class="hl-radio-group" role="radiogroup" aria-label="Shipping">
+    <label class="hl-radio"><input type="radio" name="shipping" value="standard" checked /><span>Standard</span></label>
+    <label class="hl-radio"><input type="radio" name="shipping" value="express" /><span>Express</span></label>
+  </div>
+</fieldset>`,
+      code: snippets({
+        use: ['Fieldset', 'Radio', 'RadioGroup'],
+        model: { prop: 'value', as: 'shipping', initial: `'standard'` },
+        markup: () =>
+          `<Fieldset legend="Shipping">
+  <RadioGroup $model aria-label="Shipping">
+    <Radio value="standard">Standard</Radio>
+    <Radio value="express">Express</Radio>
+  </RadioGroup>
+</Fieldset>`,
+        tweak: {
+          vue: (markup) =>
+            markup.replace(' legend="Shipping">', '>\n  <template #legend>Shipping</template>'),
+          svelte: (markup) =>
+            markup.replace(' legend="Shipping">', '>\n  {#snippet legend()}Shipping{/snippet}'),
+        },
+      }),
     },
   ],
   props: [
     {
+      name: 'label',
+      type: 'string',
+      description: 'The label text. In React, it can be any node.',
+    },
+    {
+      name: 'description',
+      type: 'string',
+      description: 'Help text below the control. In React, it can be any node.',
+    },
+    {
+      name: 'error',
+      type: 'string',
+      description:
+        "The error message. While it's set, the field is invalid. In React, it can be any node.",
+    },
+    {
       name: 'required',
       type: 'boolean',
       default: 'false',
-      description: 'Show the required marker on the label and set `required` on the wired control.',
+      description: 'Mark the label and require the control.',
     },
     {
       name: 'invalid',
       type: 'boolean',
       default: 'false',
-      description: 'Apply the error styling and set `aria-invalid="true"` on the wired control.',
+      description: 'Show the error styling without a message, or with a `FieldError` of your own.',
+    },
+    {
+      name: 'id',
+      type: 'string',
+      default: 'Generated',
+      description: 'The `id` for the control, not for the wrapper.',
+    },
+    {
+      name: 'Fieldset.legend',
+      type: 'ReactNode',
+      only: ['react'],
+      description: "The name of the group. In Vue it's a slot, and in Svelte it's a snippet.",
     },
   ],
   tokens: [
-    { name: '--hl-fg-muted', description: 'Help text color.' },
-    { name: '--hl-danger-subtle-fg', description: 'Error text and required marker color.' },
-    { name: '--hl-space-1-5', description: 'Gap between label, control, and message.' },
+    { name: '--hl-fg', description: 'Label text.' },
+    { name: '--hl-fg-muted', description: 'Help text.' },
+    { name: '--hl-danger-subtle-fg', description: 'Error text and the required marker.' },
+    { name: '--hl-space-1-5', description: 'Gap between the label, control, and message.' },
   ],
   a11y: [
-    'The label is associated with the control through `for`/`id`, and help and error text through `aria-describedby`, so both are announced on focus.',
-    'Set `aria-invalid="true"` on the control when invalid so the error is announced; the framework `Field` does this for you.',
+    'Clicking the label focuses the control. Screen readers read the help and error text along with it.',
+    'The wiring reaches `Input`, `Textarea`, `Select`, `Checkbox`, `Switch`, `Slider`, and `ComboboxInput`. Use a `Fieldset` for `RadioGroup` and `SegmentedControl`.',
+    'Say how to fix the problem in the error message, not just that there is one.',
   ],
-  related: ['input', 'textarea', 'select'],
+  related: ['input', 'textarea', 'select', 'checkbox'],
 };

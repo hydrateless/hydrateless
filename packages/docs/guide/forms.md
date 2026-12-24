@@ -1,105 +1,130 @@
+---
+description: Build a form with native controls, show errors people can act on, and submit it like any other.
+---
+
 # Forms
 
-Hydrateless form controls are native elements with a class. They submit with
-the form, validate with the browser's constraint validation, and are announced
-by assistive technology without any JavaScript. `Field` ties a control to its
-label, help text, and error message.
+Form controls in Hydrateless are native inputs with a class. They submit with the
+form, work with autofill, and validate the way the browser does. None of them
+need JavaScript to submit.
 
-## Anatomy of a field
+## Build a field
+
+A field is a label, a control, and some help text:
+
+<Example component="field" id="default" />
+
+In HTML, you connect the parts yourself:
+
+- `for` on the label matches the `id` of the control.
+- `aria-describedby` on the control lists the `id` of the help text or error.
+
+The `Field` component does that for you in React, Vue, and Svelte. It works with
+`Input`, `Textarea`, `Select`, `Checkbox`, `Switch`, `Slider`, and
+`ComboboxInput`.
+
+### Groups
+
+Radio buttons and segmented controls are a group, so they need a `<fieldset>` and
+a `<legend>` instead of a label:
+
+<Example component="field" id="fieldset" />
+
+## Show an error
+
+Mark the field, mark the control, and point to the message:
+
+<Example component="field" id="invalid" />
+
+`aria-invalid` is what screen readers announce, and it also turns the border red.
+`data-hl-invalid` on the field colors the label. In the framework components,
+passing `error` does all of it.
+
+Say what to do next. "Enter an email address, such as `ada@example.com`" helps more
+than "Invalid email."
+
+## Validate
+
+Use native attributes such as `required`, `type="email"`, `minlength`, and
+`pattern`. By default, the browser checks them on submit and shows its own
+message.
+
+To show the messages in your design, turn off the browser's with `novalidate`,
+and ask each control what's wrong:
 
 ```html
-<div class="hl-field">
-  <label class="hl-label" for="email" data-hl-required>Email</label>
-  <input
-    class="hl-input"
-    id="email"
-    name="email"
-    type="email"
-    required
-    aria-describedby="email-help"
-  />
-  <p class="hl-help" id="email-help">We never share it.</p>
-</div>
+<form novalidate>
+  <div class="hl-field">
+    <label class="hl-label" for="email" data-hl-required>Email</label>
+    <input
+      class="hl-input"
+      id="email"
+      name="email"
+      type="email"
+      required
+      aria-describedby="email-error"
+    />
+    <p class="hl-error" id="email-error"></p>
+  </div>
+  <button class="hl-button" data-hl-intent="primary">Sign up</button>
+</form>
 ```
 
-- `.hl-field` stacks the parts with a consistent gap.
-- `.hl-label[data-hl-required]` renders the required marker.
-- `.hl-help` and `.hl-error` are the description and validation message. Point
-  `aria-describedby` at whichever is present so it is read after the label.
-- `.hl-fieldset` and `.hl-legend` group related fields.
+```js
+const form = document.querySelector('form');
 
-Any Hydrateless control fits in the middle slot: `.hl-input`, `.hl-textarea`,
-`.hl-select`, `.hl-switch`, `.hl-combobox`, or `.hl-slider`.
+function check(control) {
+  const field = control.closest('.hl-field');
+  if (!field) return;
+  const valid = control.checkValidity();
+  field.toggleAttribute('data-hl-invalid', !valid);
+  control.setAttribute('aria-invalid', String(!valid));
+  field.querySelector('.hl-error').textContent = control.validationMessage;
+}
 
-## Field wiring in the framework bindings
+form.addEventListener('submit', (event) => {
+  for (const control of form.elements) check(control);
+  if (!form.checkValidity()) {
+    event.preventDefault();
+    form.querySelector(':invalid').focus();
+  }
+});
 
-The framework `Field` does the id plumbing for you. Hydrateless inputs placed
-inside it (`Input`, `Textarea`, `Select`, `Checkbox`, `Switch`, `Combobox`,
-`Slider`) read the field context and set their own `id`, `aria-describedby`,
-`aria-invalid`, and `required`. Used outside a `Field`, they render plain
-attributes and never throw.
+// Clear an error as soon as it's fixed.
+form.addEventListener('input', ({ target }) => {
+  if (target.getAttribute('aria-invalid') === 'true') check(target);
+});
+```
+
+Hydrateless doesn't style `:invalid` on its own, because that would turn a
+required field red before anyone types in it.
+
+Check the data on your server as well. Anyone can send a form without your page.
+
+## What gets submitted
+
+| Control                         | Submits                                                                    |
+| ------------------------------- | -------------------------------------------------------------------------- |
+| Input, textarea, select, slider | Its value                                                                  |
+| Checkbox, switch                | Its `value`, or `on`, when it's checked. Nothing when it isn't.            |
+| Radio group, segmented control  | The `value` of the selected radio                                          |
+| Combobox                        | The text in the input. Selecting an option puts its `data-hl-value` there. |
+
+Each control needs a `name`. A segmented control made of buttons isn't a form
+control, so it submits nothing.
+
+## Use your own control
+
+To put a date picker or another control inside a `Field`, read the field's
+attributes with `useField()`. Outside a field, it returns `null`:
 
 ::: code-group
 
 ```tsx [React]
-import { Field, FieldLabel, FieldHelp, FieldError, Input } from '@hydrateless/react';
-
-<Field required invalid={!!error}>
-  <FieldLabel>Email</FieldLabel>
-  <Input type="email" name="email" />
-  <FieldHelp>We never share it.</FieldHelp>
-  {error && <FieldError>{error}</FieldError>}
-</Field>;
-```
-
-```vue [Vue]
-<script setup>
-import { ref } from 'vue';
-import { Field, FieldLabel, FieldHelp, FieldError, Input } from '@hydrateless/vue';
-const email = ref('');
-const error = ref('');
-</script>
-
-<template>
-  <Field required :invalid="!!error">
-    <FieldLabel>Email</FieldLabel>
-    <Input v-model="email" type="email" name="email" />
-    <FieldHelp>We never share it.</FieldHelp>
-    <FieldError v-if="error">{{ error }}</FieldError>
-  </Field>
-</template>
-```
-
-```svelte [Svelte]
-<script>
-  import { Field, FieldLabel, FieldHelp, FieldError, Input } from '@hydrateless/svelte';
-  let email = $state('');
-  let error = $state('');
-</script>
-
-<Field required invalid={!!error}>
-  <FieldLabel>Email</FieldLabel>
-  <Input bind:value={email} type="email" name="email" />
-  <FieldHelp>We never share it.</FieldHelp>
-  {#if error}<FieldError>{error}</FieldError>{/if}
-</Field>
-```
-
-:::
-
-## Custom controls with `useField`
-
-To wire a control the library doesn't ship (a date picker, a rich text editor,
-a third-party input), read the same context with `useField()`. It returns
-`{ id, describedBy, invalid, required }` inside a `Field` and `null` outside
-one, so the control works in both places.
-
-::: code-group
-
-```tsx [React]
+import type { ComponentProps } from 'react';
 import { useField } from '@hydrateless/react';
 
-function ColorInput(props) {
+export function ColorInput(props: ComponentProps<'input'>) {
   const field = useField();
   return (
     <input
@@ -117,11 +142,14 @@ function ColorInput(props) {
 ```vue [Vue]
 <script setup>
 import { useField } from '@hydrateless/vue';
+
 const field = useField();
+const color = defineModel();
 </script>
 
 <template>
   <input
+    v-model="color"
     type="color"
     :id="field?.id"
     :aria-describedby="field?.describedBy"
@@ -134,10 +162,13 @@ const field = useField();
 ```svelte [Svelte]
 <script>
   import { useField } from '@hydrateless/svelte';
+
+  let { value = $bindable() } = $props();
   const field = useField();
 </script>
 
 <input
+  bind:value
   type="color"
   id={field?.id}
   aria-describedby={field?.describedBy}
@@ -147,91 +178,3 @@ const field = useField();
 ```
 
 :::
-
-## Validation states
-
-A field has three visual states, all driven by attributes:
-
-| State    | Field                         | Control                                                     | Message     |
-| -------- | ----------------------------- | ----------------------------------------------------------- | ----------- |
-| Default  | `.hl-field`                   |                                                             | `.hl-help`  |
-| Required | `.hl-label[data-hl-required]` | `required`                                                  | `.hl-help`  |
-| Invalid  | `.hl-field[data-hl-invalid]`  | `aria-invalid="true"` (or `data-hl-invalid` on the control) | `.hl-error` |
-
-```html
-<div class="hl-field" data-hl-invalid>
-  <label class="hl-label" for="email" data-hl-required>Email</label>
-  <input
-    class="hl-input"
-    id="email"
-    type="email"
-    required
-    aria-invalid="true"
-    aria-describedby="email-error"
-    value="not-an-email"
-  />
-  <p class="hl-error" id="email-error">Enter a valid email address.</p>
-</div>
-```
-
-`aria-invalid="true"` is what screen readers announce; `data-hl-invalid` on
-the field is what colors the label. The framework `Field invalid` prop sets
-both.
-
-## Native constraint validation
-
-Because the controls are real inputs, the browser validates them on submit:
-`required`, `type="email"`, `minlength`, `pattern`, `min`/`max` on ranges, and
-so on. Hydrateless deliberately doesn't style `:invalid`, which would flag a
-required field red before the user has typed anything. Error styling is keyed
-to `aria-invalid="true"` (or `data-hl-invalid`), so a control turns red only
-when you say so, which is also exactly when it's announced.
-
-If you want the browser's timing without any script, `:user-invalid` matches
-only after interaction:
-
-```css
-.hl-input:user-invalid {
-  border-color: var(--hl-danger);
-}
-```
-
-To show your own messages while keeping native validation:
-
-```js
-form.addEventListener('submit', (event) => {
-  if (!form.checkValidity()) {
-    event.preventDefault();
-    for (const control of form.querySelectorAll(':invalid')) {
-      const field = control.closest('.hl-field');
-      field?.setAttribute('data-hl-invalid', '');
-      control.setAttribute('aria-invalid', 'true');
-      field?.querySelector('.hl-error')?.replaceChildren(control.validationMessage);
-    }
-    form.querySelector(':invalid')?.focus();
-  }
-});
-```
-
-Add `novalidate` to the form if you render every message yourself and don't want
-the browser's bubbles.
-
-## Native form participation
-
-Everything submits without glue code:
-
-- `Switch` and `Checkbox` are `<input type="checkbox">`; give them a `name` and
-  `value`.
-- `Radio Group` and `Segmented Control` are native radios sharing a `name`.
-- `Slider` is `<input type="range">`.
-- `Select` is a native `<select>`.
-- `Combobox` submits the text in its `<input>`; add a hidden input if you need
-  to submit the option's `data-hl-value` instead of its label.
-
-## Controlled and uncontrolled
-
-Framework controls follow the platform convention: pass `defaultValue` (or
-`defaultChecked`) to let the browser own the state, or `value` plus a change
-callback (React `onValueChange`/`onCheckedChange`, Vue `v-model`, Svelte
-`bind:value`/`bind:checked`) to own it yourself. See the framework guides for
-details.

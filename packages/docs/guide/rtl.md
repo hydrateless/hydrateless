@@ -1,96 +1,77 @@
+---
+description: Set the text direction, and components mirror for Arabic, Hebrew, and other right-to-left languages.
+---
+
 # Right-to-Left
 
-Hydrateless is written with CSS logical properties, so every component mirrors
-correctly in right-to-left languages with no extra stylesheet. Set `dir` and
-you're done.
-
-## Enable a direction
-
-Put `dir` on the root (or on any subtree):
+Set `dir` on the page, and components mirror for languages such as Arabic and
+Hebrew. There's no second stylesheet:
 
 ```html
 <html lang="ar" dir="rtl"></html>
 ```
 
-The browser flips the inline axis, and because the components never use
-physical `left`/`right`, everything follows: padding, margins, borders, icon
-placement, alignment, and the positions of floating surfaces.
+Every example in these docs has an **LTR** button that switches its direction, so
+you can see a component both ways. Here's one that starts from the left in
+English and from the right in Arabic:
 
-You can mix directions on one page. A `dir="ltr"` code block inside an RTL
-article keeps its own layout, and components inside it lay out left to right.
+<Example component="breadcrumb" id="default" />
 
-## What "logical" means in practice
+## Start and end
 
-| Physical (not used)            | Logical (used throughout)                      |
-| ------------------------------ | ---------------------------------------------- |
-| `margin-left`, `padding-right` | `margin-inline-start`, `padding-inline-end`    |
-| `left: 0`, `right: 0`          | `inset-inline-start: 0`, `inset-inline-end: 0` |
-| `width`, `height`              | `inline-size`, `block-size`                    |
-| `border-top`, `border-bottom`  | `border-block-start`, `border-block-end`       |
-| `text-align: left`             | `text-align: start`                            |
-| `float: left`                  | `float: inline-start`                          |
-
-The same applies to the tokens: `--hl-overlay-inline-size` and
-`--hl-modal-inline-size` are widths on the inline axis, and Skeleton's
-`width`/`height` props map to `inline-size`/`block-size`.
-
-The one exception is the JavaScript positioning fallback used on engines
-without CSS anchor positioning. It measures the anchor's rectangle and writes
-inline `top`/`left`, which is direction-agnostic because it works from the
-measured geometry rather than from a side name.
-
-## Components with a side
-
-### Drawer
-
-`data-hl-side` takes logical values. `end` (the default) is the right edge in
-LTR and the left edge in RTL; `start` is the opposite. The slide animation
-follows the same edge.
+Options that name a side use `start` and `end` instead of left and right. `start`
+is where a line of text begins: the left in English, and the right in Arabic.
 
 ```html
-<dialog class="hl-drawer" data-hl-drawer data-hl-side="start">...</dialog>
+<dialog class="hl-drawer" data-hl-drawer data-hl-side="start">…</dialog>
+<button class="hl-button" data-hl-tooltip="tip" data-hl-placement="end">Save</button>
+<td data-hl-align="end">128</td>
 ```
 
-In the framework bindings the prop is `side="start" | "end"`. If you need a
-drawer that always opens from a specific physical edge regardless of language,
-wrap it in an element with a fixed `dir`.
+Do the same in your own CSS, and it mirrors along with the components:
 
-### Switch
+| Instead of         | Use                     |
+| ------------------ | ----------------------- |
+| `margin-left`      | `margin-inline-start`   |
+| `padding-right`    | `padding-inline-end`    |
+| `left: 0`          | `inset-inline-start: 0` |
+| `text-align: left` | `text-align: start`     |
 
-The thumb sits at `inset-inline-start` and moves along the inline axis with a
-`translate` that flips under `:dir(rtl)`, so a checked switch's thumb is on the
-left in RTL, matching platform switches.
+## Arrow keys
 
-### Breadcrumb and Pagination
+`Left` and `Right` follow what people see. In a right-to-left tab list, the next
+tab is on the left, so `Left` moves to it. Menus, pagination, and button segments
+work the same way. `Up`, `Down`, `Home`, and `End` never change.
 
-Breadcrumb separators are generated content between inline siblings, so a
-breadcrumb reads "Home / Docs / Components" from right to left in RTL.
-Pagination is a flex row, so the previous and next controls swap sides as well.
-If you render arrow glyphs in those controls, use text-direction-neutral icons
-or flip them with `:dir(rtl)`; the library doesn't supply glyphs.
+Radio buttons and sliders use the browser's own keys.
 
-### Dropdown, Menu, Popover, Tooltip
+## Mixed directions
 
-Floating surfaces are placed with CSS anchor positioning using logical
-`position-area` values (`block-end span-inline-end`), so a dropdown that opens
-below and to the right of its trigger in LTR opens below and to the left in RTL.
-The `Placement` option on the enhancers (`bottom-start`, `right-start`, and so
-on) uses logical `start`/`end` for the alignment part.
+`dir` works on part of a page too. Use it for a quote in another language, or to
+keep code reading from left to right:
 
-### Table
+```html
+<article dir="rtl">
+  <p>…</p>
+  <pre dir="ltr"><code>npm install hydrateless</code></pre>
+</article>
+```
 
-`data-hl-align="start" | "center" | "end"` on cells or on the table is logical:
-numbers aligned `end` sit on the right in LTR and on the left in RTL.
+Dropdowns and popovers are the exception. The browser places them by the
+direction of the page, so inside a mixed section they
+[line up with the wrong edge](https://github.com/hydrateless/hydrateless/issues/47).
 
-## Keyboard directions
+## Icons
 
-Arrow keys are not mirrored. `Right` moves to the next tab or menubar item in
-document order in both directions, which is what the ARIA Authoring Practices
-recommend and what native controls (radio groups, sliders) do. Visually this
-means `Right` moves left in an RTL tab list, matching native behavior.
+Mirror icons that point forward or back, such as arrows. Leave the others alone:
 
-## Testing
+```css
+.icon-arrow:dir(rtl) {
+  scale: -1 1;
+}
+```
 
-To check your own pages, toggle `document.documentElement.dir = 'rtl'` in the
-console; there is no rebuild step. In Playwright, set the attribute in
-`page.addInitScript` or pass `dir="rtl"` on the fixture's `<html>` element.
+## Test it
+
+Run `document.documentElement.dir = 'rtl'` in the browser's console. You don't
+need to translate anything to find most problems.

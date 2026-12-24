@@ -2,6 +2,10 @@ import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { allComponents } from '../../docs/.vitepress/data/registry';
 import type { KnobValues } from '../../docs/.vitepress/data/types';
+import { tidy } from '../../docs/.vitepress/shared/tidy';
+import { MANIFEST } from '../../enhancers/src/manifest';
+
+const enhancerSelector = MANIFEST.map(({ selector }) => selector).join(',');
 
 for (const component of allComponents) {
   test(`${component.slug}: previews, controls, snippets, themes, JS, and mobile layout`, async ({
@@ -18,8 +22,7 @@ for (const component of allComponents) {
       const demo = demos.nth(index);
       const preview = demo.locator('.hl-demo-preview');
       expect(await demo.locator('.hl-demo-stage > *').count()).toBeGreaterThan(0);
-      await demo.getByRole('button', { name: 'Show code', exact: true }).click();
-      const code = demo.locator('.hl-code code');
+      const code = demo.locator('.docs-code code');
       const values: KnobValues = Object.fromEntries(
         (definition.knobs ?? []).map((knob) => [knob.id, knob.default]),
       );
@@ -37,7 +40,7 @@ for (const component of allComponents) {
               })
               .click();
           }
-          await expect(code).toHaveText((renderer ?? definition.render)(values).trimEnd());
+          await expect(code).toHaveText(tidy((renderer ?? definition.render)(values)).trimEnd());
         }
       };
       await verifyCode();
@@ -71,12 +74,17 @@ for (const component of allComponents) {
       await expect(preview).toHaveCSS('color-scheme', 'dark');
       await demo.getByRole('button', { name: 'LTR', exact: true }).click();
       await expect(preview).toHaveCSS('direction', 'rtl');
-      await demo.getByRole('button', { name: 'JS: On', exact: true }).click();
-      await expect(demo.locator('[data-hl-ready]')).toHaveCount(0);
+      // Only examples with something to enhance offer the switch.
+      const enhanced = (await demo.locator('.hl-demo-stage').locator(enhancerSelector).count()) > 0;
+      const jsOn = demo.getByRole('button', { name: 'JS: On', exact: true });
+      await expect(jsOn).toHaveCount(enhanced ? 1 : 0);
+      if (enhanced) {
+        await jsOn.click();
+        await expect(demo.locator('[data-hl-ready]')).toHaveCount(0);
+      }
       await demo.getByRole('button', { name: 'Reset', exact: true }).click();
-      await expect(demo.getByRole('button', { name: 'JS: On', exact: true })).toBeVisible();
+      await expect(jsOn).toHaveCount(enhanced ? 1 : 0);
       await expect(preview).toHaveCSS('direction', 'ltr');
-      await demo.getByRole('button', { name: 'Hide code', exact: true }).click();
     }
 
     for (const colorScheme of ['light', 'dark'] as const) {
@@ -94,7 +102,7 @@ for (const component of allComponents) {
         colorScheme,
       ).toEqual([]);
     }
-    for (const width of [375, 320]) {
+    for (const width of [768, 375, 320]) {
       await page.setViewportSize({ width, height: 850 });
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),

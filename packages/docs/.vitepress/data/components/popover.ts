@@ -1,91 +1,95 @@
 import type { ComponentDoc } from '../types';
+import { PLACEMENT, openProps, snippets } from './_util';
 
 export const popover: ComponentDoc = {
   slug: 'popover',
   name: 'Popover',
   category: 'Actions & Overlays',
   importName: 'Popover',
-  summary: 'Floating content anchored to a trigger.',
+  summary: 'A small panel attached to a button.',
   description:
-    'Floating content anchored to a trigger, built on the native Popover API. A button with `popovertarget` opens it with no JavaScript; the browser provides the top layer, light dismiss, and `Esc`, and CSS anchor positioning places it. The enhancer mirrors `aria-expanded` onto the invokers, adds optional hover triggering, runs a JS positioning fallback (kept in sync on scroll and resize) where anchor positioning is missing, and exposes the controlled API.',
-  status: 'stable',
-  cssOnly: false,
+    'A small panel attached to a button, built on the native Popover API. The browser opens it, closes it, and keeps it above everything else. The enhancer reports the state to screen readers and positions it in browsers without CSS anchor positioning.',
+  withoutJs: 'Opens and closes',
   native: '[popover]',
   cssFile: 'popover.css',
-  enhancer: {
-    fn: 'enhancePopover',
-    subpath: '@hydrateless/enhancers/popover',
-    signature: 'enhancePopover(container, { triggerEvent, placement, defaultOpen, onOpenChange })',
-  },
+  enhancer: { fn: 'enhancePopover', subpath: '@hydrateless/enhancers/popover' },
   demos: [
     {
       id: 'default',
-      title: 'Popover',
-      description:
-        'Click outside or press `Esc` to dismiss. Focus returns to the invoker on close.',
+      title: 'Click to open',
+      description: 'Close it with the button, `Esc`, or a click anywhere else.',
       layout: 'center',
       render: () =>
-        `<button class="hl-button" data-hl-variant="outline" popovertarget="demo-pop">Toggle popover</button>
-<div id="demo-pop" popover class="hl-popover" data-hl-popover>
-  <p style="margin:0">Popover content rendered in the top layer.</p>
+        `<button class="hl-button" data-hl-variant="outline" popovertarget="share-popover">Share</button>
+<div class="hl-popover" id="share-popover" data-hl-popover popover role="dialog" aria-label="Share">
+  Anyone with the link can view this page.
 </div>`,
-      code: {
-        react: () =>
-          `import { Popover, PopoverTrigger } from '@hydrateless/react';\n\nfunction Example() {\n  return (\n    <>\n      <PopoverTrigger target="example-popover" className="hl-button">Toggle</PopoverTrigger>\n      <Popover id="example-popover" aria-label="Example popover" placement="bottom">\n        Popover content.\n      </Popover>\n    </>\n  );\n}`,
-        vue: () =>
-          `<script setup>\nimport { Popover, PopoverTrigger } from '@hydrateless/vue';\n</script>\n\n<template>\n  <PopoverTrigger target="example-popover" class="hl-button">Toggle</PopoverTrigger>\n  <Popover id="example-popover" aria-label="Example popover" placement="bottom">Popover content.</Popover>\n</template>`,
-        svelte: () =>
-          `<script>\n  import { Popover, PopoverTrigger } from '@hydrateless/svelte';\n</script>\n\n<PopoverTrigger target="example-popover" class="hl-button">Toggle</PopoverTrigger>\n<Popover id="example-popover" aria-label="Example popover" placement="bottom">Popover content.</Popover>`,
-      },
+      code: snippets({
+        use: ['Popover', 'PopoverTrigger'],
+        markup: () =>
+          `<PopoverTrigger target="share-popover" className="hl-button" data-hl-variant="outline">
+  Share
+</PopoverTrigger>
+<Popover id="share-popover" aria-label="Share">
+  Anyone with the link can view this page.
+</Popover>`,
+      }),
     },
   ],
   props: [
-    {
-      name: 'open',
-      type: 'boolean',
-      description:
-        'Controlled visibility; pair with `onOpenChange` (Vue: `v-model:open`, Svelte: `bind:open`).',
-    },
-    {
-      name: 'defaultOpen',
-      type: 'boolean',
-      default: 'false',
-      description: 'Uncontrolled initial visibility.',
-    },
-    {
-      name: 'onOpenChange',
-      type: '(open: boolean) => void',
-      description: 'Called after the popover shows or hides, including light dismiss.',
-    },
+    ...openProps({
+      what: 'Whether the popover is showing',
+      initial: 'Open the popover when the component mounts.',
+      change: 'Called after the popover opens or closes, whatever closed it.',
+    }),
     {
       name: 'placement',
-      type: 'Placement',
+      type: PLACEMENT,
       default: `'bottom'`,
-      description: 'Preferred side relative to the trigger.',
+      description:
+        "Where the popover goes in browsers without CSS anchor positioning. Add `-start` or `-end` to align it. Browsers with anchor positioning always open it below, or above when there's no room.",
     },
     {
       name: 'hover',
       type: 'boolean',
       default: 'false',
-      description:
-        'Also open on pointer hover and focus, with a short grace period before closing.',
+      description: 'Open on hover and focus as well as on click.',
+    },
+    {
+      name: 'PopoverTrigger.target',
+      type: 'string',
+      required: true,
+      description: 'The `id` of the popover.',
+    },
+    {
+      name: 'PopoverTrigger.action',
+      type: `'toggle' | 'show' | 'hide'`,
+      default: `'toggle'`,
+      description: 'What the button does. Use `hide` for a close button inside the popover.',
     },
   ],
   events: [
     {
       name: 'hl:open-change',
       detail: '{ open: boolean }',
-      description: 'Fires whenever the popover opens or closes (also the `onOpenChange` callback).',
+      description: 'The popover opened or closed.',
     },
   ],
   tokens: [
-    { name: '--hl-surface', description: 'Popover background.' },
-    { name: '--hl-border', description: 'Popover border.' },
-    { name: '--hl-overlay-shadow', description: 'Popover elevation.' },
+    { name: '--hl-surface', description: 'Panel background.' },
+    { name: '--hl-border', description: 'Panel border.' },
+    { name: '--hl-radius-lg', description: 'Corner radius.' },
+    { name: '--hl-overlay-shadow', description: 'Panel shadow.' },
   ],
   a11y: [
-    'The native Popover API provides light dismiss, `Esc`, and top-layer stacking; focus returns to the invoker on close.',
-    'Invokers gain `aria-expanded` and `aria-controls` so the relationship is announced.',
+    'Buttons that use `popovertarget` get `aria-expanded` and `aria-controls` from the enhancer.',
+    'A popover needs a name. Use `aria-label`, or `aria-labelledby` if it has a heading. The components set `role="dialog"` for you.',
+    "The rest of the page stays usable while it's open. If people have to respond before going on, use a [Modal](/components/modal).",
+  ],
+  keyboard: [
+    { keys: 'Enter / Space', action: 'On the button, open or close the popover.' },
+    { keys: 'Tab', action: 'Move into the popover.' },
+    { keys: 'Esc', action: 'Close it and return to the button.' },
   ],
   related: ['tooltip', 'dropdown', 'modal'],
 };

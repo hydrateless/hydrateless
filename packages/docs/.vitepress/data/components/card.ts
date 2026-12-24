@@ -1,40 +1,46 @@
 import type { ComponentDoc } from '../types';
-import { attr } from './_util';
+import { attr, snippets } from './_util';
 
 export const card: ComponentDoc = {
   slug: 'card',
   name: 'Card',
   category: 'Data Display',
   importName: 'Card',
-  summary: 'A surface for grouping related content.',
+  summary: 'A bordered surface for related content.',
   description:
-    'A surface for grouping related content, with optional header, body, and footer regions. CSS-only.',
-  status: 'stable',
-  cssOnly: true,
+    'A bordered surface for one thing and everything about it, with an optional header, body, and footer.',
   cssFile: 'card.css',
   demos: [
     {
       id: 'playground',
       title: 'Playground',
-      layout: 'center',
+      description:
+        'An interactive card lifts on hover and shows a focus ring when the link inside it has focus.',
+      layout: 'column',
       knobs: [{ id: 'interactive', type: 'boolean', label: 'Interactive', default: false }],
       render: (v) =>
-        `<div class="hl-card"${attr('data-hl-interactive', v.interactive)} style="max-width:20rem">
+        `<div class="hl-card"${attr('data-hl-interactive', v.interactive)}>
   <div class="hl-card-header">
-    <h3 class="hl-card-title">Starter plan</h3>
-    <p class="hl-card-description">Everything you need to ship.</p>
+    <h3 class="hl-card-title"><a href="#demo-playground">Starter plan</a></h3>
+    <p class="hl-card-description">For your first few projects.</p>
   </div>
-  <div class="hl-card-body">Unlimited projects, 5 GB storage, and email support.</div>
-  <div class="hl-card-footer">$9 / month</div>
+  <div class="hl-card-body">Three projects, 5 GB of storage, and email support.</div>
+  <div class="hl-card-footer">$9 a month</div>
 </div>`,
-      code: {
-        react: (v) =>
-          `import {\n  Card,\n  CardHeader,\n  CardTitle,\n  CardDescription,\n  CardBody,\n  CardFooter,\n} from '@hydrateless/react';\n\n<Card${v.interactive ? ' interactive' : ''}>\n  <CardHeader>\n    <CardTitle>Starter plan</CardTitle>\n    <CardDescription>Everything you need to ship.</CardDescription>\n  </CardHeader>\n  <CardBody>Unlimited projects, 5 GB storage, and email support.</CardBody>\n  <CardFooter>$9 / month</CardFooter>\n</Card>`,
-        vue: (v) =>
-          `<script setup>\nimport {\n  Card,\n  CardHeader,\n  CardTitle,\n  CardDescription,\n  CardBody,\n  CardFooter,\n} from '@hydrateless/vue';\n</script>\n\n<template>\n  <Card${v.interactive ? ' interactive' : ''}>\n    <CardHeader>\n      <CardTitle>Starter plan</CardTitle>\n      <CardDescription>Everything you need to ship.</CardDescription>\n    </CardHeader>\n    <CardBody>Unlimited projects, 5 GB storage, and email support.</CardBody>\n    <CardFooter>$9 / month</CardFooter>\n  </Card>\n</template>`,
-        svelte: (v) =>
-          `<script>\n  import {\n    Card,\n    CardHeader,\n    CardTitle,\n    CardDescription,\n    CardBody,\n    CardFooter,\n  } from '@hydrateless/svelte';\n</script>\n\n<Card${v.interactive ? ' interactive' : ''}>\n  <CardHeader>\n    <CardTitle>Starter plan</CardTitle>\n    <CardDescription>Everything you need to ship.</CardDescription>\n  </CardHeader>\n  <CardBody>Unlimited projects, 5 GB storage, and email support.</CardBody>\n  <CardFooter>$9 / month</CardFooter>\n</Card>`,
-      },
+      code: snippets({
+        use: ['Card', 'CardBody', 'CardDescription', 'CardFooter', 'CardHeader', 'CardTitle'],
+        markup: (v) =>
+          `<Card${attr('interactive', v.interactive)}>
+  <CardHeader>
+    <CardTitle>
+      <a href="/plans/starter">Starter plan</a>
+    </CardTitle>
+    <CardDescription>For your first few projects.</CardDescription>
+  </CardHeader>
+  <CardBody>Three projects, 5 GB of storage, and email support.</CardBody>
+  <CardFooter>$9 a month</CardFooter>
+</Card>`,
+      }),
     },
   ],
   props: [
@@ -42,17 +48,21 @@ export const card: ComponentDoc = {
       name: 'interactive',
       type: 'boolean',
       default: 'false',
-      description: 'Add hover/active elevation for clickable cards.',
+      description: 'Add hover, press, and focus styles for a card that leads somewhere.',
     },
   ],
   tokens: [
     { name: '--hl-surface', description: 'Card background.' },
+    { name: '--hl-surface-2', description: 'Footer background.' },
     { name: '--hl-border', description: 'Card border.' },
     { name: '--hl-radius-xl', description: 'Corner radius.' },
-    { name: '--hl-shadow-sm', description: 'Resting elevation.' },
+    { name: '--hl-shadow-sm', description: 'Shadow at rest.' },
+    { name: '--hl-shadow-md', description: 'Shadow of a hovered interactive card.' },
   ],
   a11y: [
-    'When a whole card is clickable, wrap it in a link or button so it is keyboard reachable.',
+    'Put the link in the title. Wrapping the whole card in a link makes a screen reader read all of it as one long link.',
+    'The `interactive` option only changes the look. The link inside is what makes the card work.',
+    'Pick a heading level for the title that fits the page around it.',
   ],
-  related: ['avatar', 'badge'],
+  related: ['avatar', 'badge', 'skeleton'],
 };

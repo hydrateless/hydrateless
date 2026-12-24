@@ -1,0 +1,165 @@
+/*
+ * The docs site's own design tokens: cut plum paper and one yellow drop, taken
+ * from the project banner. They style the chrome around the examples. Live
+ * examples keep the library's default `--hl-*` tokens, so what you see in a
+ * preview is what you get from npm.
+ */
+
+:root {
+  --plum-25: #fcf9fd;
+  --plum-50: #f8f2fa;
+  --plum-100: #f1e6f5;
+  --plum-200: #e5d1ec;
+  --plum-300: #d0b0dc;
+  --plum-400: #b88bc8;
+  --plum-500: #9d68af;
+  --plum-600: #804893;
+  --plum-700: #663577;
+  --plum-800: #492555;
+  --plum-900: #301938;
+  --plum-950: #1e0f23;
+  --plum-975: #140918;
+  --drop: #f7d962;
+  --drop-deep: #e3b723;
+
+  --docs-display:
+    'Familjen Grotesk Variable', 'Familjen Fallback', ui-sans-serif, system-ui, sans-serif;
+  --docs-radius: 10px;
+  --docs-radius-lg: 16px;
+  --docs-ease: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Syntax colors, shared by Shiki's fenced blocks and the runtime highlighter. */
+  --code-bg: var(--plum-50);
+  --code-fg: #33243a;
+  --code-comment: #736777;
+  --code-string: #8a5300;
+  --code-keyword: #804893;
+  --code-tag: #a3245e;
+  --code-attr: #0b6a5d;
+  --code-number: #2c5a9e;
+  --code-punct: #66596b;
+
+  /* VitePress maps onto the tokens above. */
+  --vp-font-family-base:
+    'Figtree Variable', 'Figtree Fallback', ui-sans-serif, system-ui, sans-serif;
+  --vp-font-family-mono: 'Geist Mono Variable', ui-monospace, 'SF Mono', menlo, consolas, monospace;
+
+  --vp-c-brand-1: var(--plum-700);
+  --vp-c-brand-2: var(--plum-600);
+  --vp-c-brand-3: var(--plum-700);
+  --vp-c-brand-soft: rgb(128 72 147 / 0.1);
+
+  --vp-c-bg: #ffffff;
+  --vp-c-bg-alt: var(--plum-25);
+  --vp-c-bg-elv: #ffffff;
+  --vp-c-bg-soft: var(--plum-50);
+  --vp-c-border: #d3c4d9;
+  --vp-c-divider: #ebe0ef;
+  --vp-c-gutter: #ebe0ef;
+  --vp-c-text-1: #251b29;
+  --vp-c-text-2: #594e5e;
+  --vp-c-text-3: #736777;
+  --vp-c-default-soft: rgb(128 72 147 / 0.08);
+  --vp-c-gray-soft: rgb(128 72 147 / 0.08);
+
+  --vp-code-color: var(--plum-700);
+  --vp-code-bg: var(--plum-50);
+  --vp-code-block-bg: var(--code-bg);
+  --vp-code-block-color: var(--code-fg);
+  --vp-code-line-height: 1.65;
+  --vp-code-font-size: 0.84em;
+  --vp-code-lang-color: var(--vp-c-text-3);
+  --vp-code-copy-code-bg: var(--vp-c-bg);
+  --vp-code-copy-code-hover-bg: var(--vp-c-bg);
+
+  --vp-nav-bg-color: rgb(255 255 255 / 0.92);
+  --vp-sidebar-bg-color: var(--vp-c-bg);
+  --vp-sidebar-width: 264px;
+  --vp-local-search-highlight-bg: var(--drop);
+  --vp-local-search-highlight-text: var(--plum-950);
+
+  --vp-button-brand-bg: var(--plum-700);
+  --vp-button-brand-hover-bg: var(--plum-800);
+  --vp-button-brand-active-bg: var(--plum-900);
+
+  --vp-shadow-3: 0 12px 32px rgb(48 25 56 / 0.12), 0 2px 6px rgb(48 25 56 / 0.08);
+}
+
+.dark {
+  --code-bg: #180b1c;
+  --code-fg: #ece3ef;
+  --code-comment: #a093a5;
+  --code-string: #f7d962;
+  --code-keyword: #d9b6e6;
+  --code-tag: #ff9fc4;
+  --code-attr: #8fdcc8;
+  --code-number: #9dc1ff;
+  --code-punct: #b6a8bb;
+
+  --vp-c-brand-1: #d9b9e4;
+  --vp-c-brand-2: #e5d1ec;
+  --vp-c-brand-3: var(--plum-600);
+  --vp-c-brand-soft: rgb(208 176 220 / 0.14);
+
+  --vp-c-bg: var(--plum-950);
+  --vp-c-bg-alt: #1a0c1f;
+  --vp-c-bg-elv: #2a1731;
+  --vp-c-bg-soft: #28152e;
+  --vp-c-border: #5a4163;
+  --vp-c-divider: #3a2442;
+  --vp-c-gutter: #3a2442;
+  --vp-c-text-1: #f1ecf3;
+  --vp-c-text-2: #c4b9c8;
+  --vp-c-text-3: #a497a9;
+  --vp-c-default-soft: rgb(208 176 220 / 0.12);
+  --vp-c-gray-soft: rgb(208 176 220 / 0.12);
+
+  --vp-code-color: #e5d1ec;
+  --vp-code-bg: rgb(208 176 220 / 0.12);
+  --vp-nav-bg-color: rgb(30 15 35 / 0.92);
+
+  --vp-button-brand-bg: var(--drop);
+  --vp-button-brand-text: var(--plum-950);
+  --vp-button-brand-hover-bg: #fbe58f;
+  --vp-button-brand-hover-text: var(--plum-950);
+  --vp-button-brand-active-bg: var(--drop-deep);
+  --vp-button-brand-active-text: var(--plum-950);
+
+  --vp-shadow-3: 0 12px 32px rgb(0 0 0 / 0.45), 0 2px 6px rgb(0 0 0 / 0.35);
+}
+
+/* The library resolves `light-dark()` from `color-scheme`, and its default is
+   "follow the OS". VitePress owns the switch here, so pin the scheme to it;
+   otherwise a light page on a dark OS renders dark components. */
+html:not(.dark) {
+  color-scheme: light;
+}
+
+/* Metric-compatible fallbacks, so text doesn't move when the fonts arrive. */
+@font-face {
+  font-family: 'Figtree Fallback';
+  src: local('Arial');
+  size-adjust: 98.5%;
+  ascent-override: 96%;
+  descent-override: 25%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Familjen Fallback';
+  src: local('Arial');
+  size-adjust: 96%;
+  ascent-override: 98%;
+  descent-override: 30%;
+  line-gap-override: 0%;
+}
+
+/* Copies of the page's colors, for undoing an override further down the tree. */
+:root {
+  --docs-text-1: var(--vp-c-text-1);
+  --docs-text-2: var(--vp-c-text-2);
+  --docs-brand-1: var(--vp-c-brand-1);
+  --docs-divider: var(--vp-c-divider);
+  --docs-bg-alt: var(--vp-c-bg-alt);
+  --docs-border: var(--vp-c-border);
+}

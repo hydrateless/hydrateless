@@ -1,0 +1,138 @@
+/* Runtime-highlighted code: examples whose source changes as you use them. */
+.docs-code {
+  position: relative;
+  margin: 1rem 0;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: var(--docs-radius);
+  background: var(--code-bg);
+  overflow: hidden;
+}
+
+.docs-code-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-block-size: 2.6rem;
+  padding: 0.3rem 0.4rem 0.3rem 0.9rem;
+  border-bottom: 1px solid var(--vp-c-divider);
+  font-size: 0.82rem;
+  color: var(--vp-c-text-2);
+}
+
+.docs-code-filename {
+  font-family: var(--vp-font-family-mono);
+  font-size: 0.78rem;
+}
+
+.docs-code pre {
+  margin: 0;
+  padding: 1rem 1.1rem;
+  max-block-size: 27rem;
+  overflow: auto;
+  overscroll-behavior-x: contain;
+  tab-size: 2;
+}
+
+.docs-code code {
+  font-family: var(--vp-font-family-mono);
+  font-size: 0.82rem;
+  line-height: 1.65;
+  color: var(--code-fg);
+  white-space: pre;
+}
+
+.docs-copy {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.35rem;
+  margin-inline-start: auto;
+  padding: 0.3rem 0.55rem;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--vp-c-text-2);
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+
+.docs-copy:hover:not(:disabled) {
+  background: var(--vp-c-default-soft);
+  color: var(--vp-c-text-1);
+}
+
+.docs-copy svg {
+  flex-shrink: 0;
+  inline-size: 14px;
+  block-size: 14px;
+}
+
+.tok-comment {
+  color: var(--code-comment);
+}
+
+.tok-string {
+  color: var(--code-string);
+}
+
+.tok-tag {
+  color: var(--code-tag);
+}
+
+.tok-attr {
+  color: var(--code-attr);
+}
+
+.tok-keyword {
+  color: var(--code-keyword);
+}
+
+.tok-number {
+  color: var(--code-number);
+}
+
+.tok-punct {
+  color: var(--code-punct);
+}
+
+/* A row of plain text tabs: code language, package manager. */
+.docs-tabs {
+  display: flex;
+  gap: 0.15rem;
+  margin-inline-start: -0.5rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.docs-tabs button {
+  position: relative;
+  padding: 0.3rem 0.55rem;
+  border-radius: 6px;
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: var(--vp-c-text-2);
+}
+
+.docs-tabs button:hover {
+  color: var(--vp-c-text-1);
+}
+
+.docs-tabs button[aria-pressed='true'] {
+  color: var(--vp-c-brand-1);
+}
+
+.docs-tabs button[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0.55rem;
+  inset-block-end: 0;
+  block-size: 2px;
+  border-radius: 2px;
+  background: var(--drop-deep);
+}
+
+.dark .docs-tabs button[aria-pressed='true']::after {
+  background: var(--drop);
+}

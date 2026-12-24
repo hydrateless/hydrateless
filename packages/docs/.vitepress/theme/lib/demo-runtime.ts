@@ -73,9 +73,9 @@ export function enhanceDemo(root: HTMLElement): Disposer {
   };
 }
 
-/** The set of enhancer names a chunk of markup would trigger, in document order. */
-export function detectEnhancers(root: HTMLElement): string[] {
-  return MANIFEST.filter(
-    ({ selector }) => root.matches(selector) || root.querySelector(selector) != null,
-  ).map(({ name }) => name);
+const ROOT_ATTRIBUTES = MANIFEST.map(({ selector }) => /\[(data-hl-[\w-]+)\]/.exec(selector)?.[1]);
+
+/** Whether a chunk of markup contains a root that some enhancer would claim. */
+export function hasEnhancer(html: string): boolean {
+  return ROOT_ATTRIBUTES.some((name) => name && new RegExp(`${name}(?![\\w-])`).test(html));
 }

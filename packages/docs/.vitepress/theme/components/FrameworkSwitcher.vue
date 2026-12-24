@@ -1,19 +1,26 @@
 <script setup lang="ts">
 import { FRAMEWORKS, FRAMEWORK_LABELS, useFramework, type Framework } from '../../shared/framework';
 
-withDefaults(defineProps<{ only?: Framework[] }>(), { only: undefined });
+withDefaults(
+  defineProps<{
+    /** Languages to offer; defaults to all of them. */
+    only?: readonly Framework[];
+    /** What is showing, when it can differ from the reader's preference. */
+    active?: Framework;
+  }>(),
+  { only: () => FRAMEWORKS, active: undefined },
+);
 
 const { framework, setFramework } = useFramework();
 </script>
 
 <template>
-  <div class="hl-fw-switch" role="group" aria-label="Code language">
+  <div class="docs-tabs" role="group" aria-label="Code language">
     <button
-      v-for="fw in only ?? FRAMEWORKS"
+      v-for="fw in only"
       :key="fw"
       type="button"
-      :aria-pressed="framework === fw"
-      :class="{ active: framework === fw }"
+      :aria-pressed="(active ?? framework) === fw"
       @click="setFramework(fw)"
     >
       {{ FRAMEWORK_LABELS[fw] }}

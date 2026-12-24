@@ -1,128 +1,116 @@
+---
+description: Use Hydrateless from a CDN with two tags and no build step.
+---
+
 # CDN Usage
 
-You can use Hydrateless with no build step at all. Both the CSS and the
-auto-initializer are published as CDN-ready bundles on
-[unpkg](https://unpkg.com) and [jsDelivr](https://www.jsdelivr.com).
-
-## Quick start
-
-Drop two tags into your page:
+You don't need a build step to use Hydrateless. Add a stylesheet and a script to
+any HTML page:
 
 ```html
-<!-- 1. Styles -->
-<link rel="stylesheet" href="https://unpkg.com/hydrateless@latest/dist/hydrateless.min.css" />
-
-<!-- 2. Auto-initializer (self-contained, no import map needed) -->
-<script type="module" src="https://unpkg.com/@hydrateless/auto@latest/dist/hydrateless.js"></script>
-```
-
-That's it. Write semantic HTML with `data-hl-*` attributes and the enhancers run
-automatically once the DOM is ready:
-
-```html
-<button class="hl-button" command="show-modal" commandfor="confirm">Open</button>
-<dialog id="confirm" class="hl-modal" data-hl-modal>
-  <div class="hl-modal-header">Confirm</div>
-  <div class="hl-modal-body">This dialog opened with no JavaScript.</div>
-  <div class="hl-modal-footer">
-    <button class="hl-button" command="close" commandfor="confirm">Close</button>
-  </div>
-</dialog>
-```
-
-## Pinning a version
-
-`@latest` always resolves to the newest release, including breaking ones. For
-anything beyond a prototype, pin to the current minor release so you get patch fixes,
-and update it deliberately:
-
-```html
-<link rel="stylesheet" href="https://unpkg.com/hydrateless@0.10/dist/hydrateless.min.css" />
-<script type="module" src="https://unpkg.com/@hydrateless/auto@0.10/dist/hydrateless.js"></script>
-```
-
-Before 1.0, minor releases can include breaking changes, so pin the minor
-instead (`hydrateless@0.10`). Pin an exact version (`hydrateless@0.10.0`) when
-you need byte-for-byte reproducibility, for example alongside a Subresource
-Integrity hash.
-
-## What's in the bundle
-
-The CDN `@hydrateless/auto` bundle (`dist/hydrateless.js`) is **self-contained**:
-all enhancers are inlined, so a single `<script type="module">` works without an
-import map or any bundler. It scans the page for `data-hl-*` attributes on
-`DOMContentLoaded`, enhances only the components it finds, and keeps watching
-for content added later. If one enhancer throws, the others still run; the
-failure is reported to `console.error` (or your own `onError`, see below).
-
-## Configuring without JavaScript
-
-The bundle passes no options, so configuration lives in the markup. Every
-non-function option has a `data-hl-*` attribute:
-
-```html
-<div class="hl-accordion" data-hl-accordion data-hl-allow-multiple>…</div>
-<div class="hl-tabs" data-hl-tabs data-hl-activation="automatic">…</div>
-<nav class="hl-pagination" data-hl-pagination data-hl-total="20" data-hl-default-value="3">
-  <ul></ul>
-</nav>
-<div class="hl-toast-region" data-hl-toast-region data-hl-duration="8000"></div>
-```
-
-See [Configuring with Data Attributes](/guide/data-attributes) for naming and
-parsing rules.
-
-## CSS options
-
-| File                                    | Use case                                                         |
-| --------------------------------------- | ---------------------------------------------------------------- |
-| `hydrateless/dist/hydrateless.min.css`  | Minified, all components; recommended for production             |
-| `hydrateless/dist/hydrateless.css`      | Unminified, all components                                       |
-| `hydrateless/dist/behavior.css`         | Structural behavior only (no visual chrome) for headless styling |
-| `hydrateless/dist/tabs.css` (and so on) | Individual component styles                                      |
-
-```html
-<!-- Just the pieces you need -->
-<link rel="stylesheet" href="https://unpkg.com/hydrateless@0.10/dist/reset.css" />
-<link rel="stylesheet" href="https://unpkg.com/hydrateless@0.10/dist/tokens.css" />
-<link rel="stylesheet" href="https://unpkg.com/hydrateless@0.10/dist/theme.css" />
-<link rel="stylesheet" href="https://unpkg.com/hydrateless@0.10/dist/tabs.css" />
-```
-
-Component file names match the subpath exports: `segmented-control.css`,
-`radio-group.css`, `command-palette.css`, and so on. Always include `tokens.css`
-and `theme.css` when loading components individually.
-
-## jsDelivr
-
-The same paths work on jsDelivr; swap the host for `https://cdn.jsdelivr.net/npm/`:
-
-```html
-<link
-  rel="stylesheet"
-  href="https://cdn.jsdelivr.net/npm/hydrateless@0.10/dist/hydrateless.min.css"
-/>
+<link rel="stylesheet" href="https://unpkg.com/hydrateless@%MINOR%/dist/hydrateless.min.css" />
 <script
   type="module"
-  src="https://cdn.jsdelivr.net/npm/@hydrateless/auto@0.10/dist/hydrateless.js"
+  src="https://unpkg.com/@hydrateless/auto@%MINOR%/dist/hydrateless.js"
 ></script>
 ```
 
-## Manual control via the CDN
+The script has every enhancer in one file, about 17 kB compressed. It enhances
+the components it finds and keeps watching for new ones. If you only use
+components that need no JavaScript, leave it out.
 
-If you'd rather drive enhancers yourself, add `data-hl-manual` to `<html>` so
-importing the bundle doesn't scan the page, then call `autoSync` with the
-container and options you want:
+## Try it
+
+Save this as an HTML file and open it:
 
 ```html
-<html data-hl-manual>
-  <script type="module">
-    import { autoSync } from 'https://unpkg.com/@hydrateless/auto@0.10/dist/hydrateless.js';
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hydrateless</title>
+    <link rel="stylesheet" href="https://unpkg.com/hydrateless@%MINOR%/dist/hydrateless.min.css" />
+    <script
+      type="module"
+      src="https://unpkg.com/@hydrateless/auto@%MINOR%/dist/hydrateless.js"
+    ></script>
+  </head>
+  <body>
+    <button class="hl-button" command="show-modal" commandfor="hello">Say hello</button>
 
-    // Enhance only a specific subtree, and keep the disposer for later cleanup.
-    const dispose = autoSync(document.querySelector('#widget'), {
+    <dialog class="hl-modal" id="hello" data-hl-modal closedby="any">
+      <div class="hl-modal-header">Hello</div>
+      <div class="hl-modal-body">This dialog opens without the script, too.</div>
+      <div class="hl-modal-footer">
+        <button class="hl-button" command="close" commandfor="hello">Close</button>
+      </div>
+    </dialog>
+  </body>
+</html>
+```
+
+## Choose a version
+
+Until 1.0, a new minor version can include breaking changes. Pin the minor
+version, as the examples here do, to get fixes and nothing else. The
+[migration guide](/guide/migration) covers each upgrade.
+
+| Version      | What you get                                                                                                                                       |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@%MINOR%`   | The latest fixes for this version. Best for most sites.                                                                                            |
+| `@%VERSION%` | Exactly this release, every time. Needed for [subresource integrity](https://developer.mozilla.org/en-US/docs/Web/Security/Subresource_Integrity). |
+| `@latest`    | The newest release, breaking changes included. Only for experiments.                                                                               |
+
+## Use fewer styles
+
+Each component has its own file, named after its import: `button.css`,
+`radio-group.css`, `command-palette.css`. Load the three base files first:
+
+```html
+<link rel="stylesheet" href="https://unpkg.com/hydrateless@%MINOR%/dist/reset.css" />
+<link rel="stylesheet" href="https://unpkg.com/hydrateless@%MINOR%/dist/tokens.css" />
+<link rel="stylesheet" href="https://unpkg.com/hydrateless@%MINOR%/dist/theme.css" />
+<link rel="stylesheet" href="https://unpkg.com/hydrateless@%MINOR%/dist/button.css" />
+```
+
+The minified file with everything is about 10 kB compressed, so this rarely
+saves much. To style everything yourself, load
+[`behavior.css`](/guide/composing#start-without-styles) on its own.
+
+## Set options
+
+The script takes no options, so set them in your markup:
+
+```html
+<div class="hl-tabs" data-hl-tabs data-hl-activation="automatic">…</div>
+<div class="hl-toast-region" data-hl-toast-region data-hl-duration="8000"></div>
+```
+
+[Data Attributes](/guide/data-attributes) explains the names and values.
+
+## Start it yourself
+
+To enhance only part of a page, or to handle errors, put `data-hl-manual` on
+`<html>` and call `autoSync`:
+
+```html
+<html lang="en" data-hl-manual>
+  …
+  <script type="module">
+    import { autoSync } from 'https://unpkg.com/@hydrateless/auto@%MINOR%/dist/hydrateless.js';
+
+    const stop = autoSync(document.querySelector('main'), {
       onError: (error, component) => console.warn(component, error),
     });
   </script>
 </html>
 ```
+
+It enhances what's inside the element you pass, not the element itself. Call
+`stop()` to undo everything.
+
+## Use jsDelivr
+
+The same files are on jsDelivr. Replace `https://unpkg.com/` with
+`https://cdn.jsdelivr.net/npm/`.

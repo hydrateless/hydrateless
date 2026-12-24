@@ -1,15 +1,14 @@
 import type { ComponentDoc } from '../types';
+import { snippets, unless } from './_util';
 
 export const spinner: ComponentDoc = {
   slug: 'spinner',
   name: 'Spinner',
   category: 'Feedback',
   importName: 'Spinner',
-  summary: 'A loading indicator that inherits currentColor.',
+  summary: 'A sign that something is loading.',
   description:
-    'A loading indicator that inherits `currentColor`. Use `role="status"` with an `aria-label` so it is announced. CSS-only.',
-  status: 'stable',
-  cssOnly: true,
+    'A sign that something is loading. It takes the color of the text around it. When you know what the content will look like, a [Skeleton](/components/skeleton) makes the wait feel shorter.',
   cssFile: 'spinner.css',
   demos: [
     {
@@ -22,19 +21,15 @@ export const spinner: ComponentDoc = {
           type: 'select',
           label: 'Size',
           options: ['sm', 'md', 'lg', 'xl'],
-          default: 'md',
+          default: 'lg',
         },
       ],
       render: (v) =>
-        `<span class="hl-spinner"${v.size !== 'md' ? ` data-hl-size="${v.size}"` : ''} role="status" aria-label="Loading"></span>`,
-      code: {
-        react: (v) =>
-          `import { Spinner } from '@hydrateless/react';\n\n<Spinner${v.size !== 'md' ? ` size="${v.size}"` : ''} />`,
-        vue: (v) =>
-          `<script setup>\nimport { Spinner } from '@hydrateless/vue';\n</script>\n\n<template>\n  <Spinner${v.size !== 'md' ? ` size="${v.size}"` : ''} />\n</template>`,
-        svelte: (v) =>
-          `<script>\n  import { Spinner } from '@hydrateless/svelte';\n</script>\n\n<Spinner${v.size !== 'md' ? ` size="${v.size}"` : ''} />`,
-      },
+        `<span class="hl-spinner"${unless('md', 'data-hl-size', v.size)} role="status" aria-label="Loading"></span>`,
+      code: snippets({
+        use: ['Spinner'],
+        markup: (v) => `<Spinner${unless('md', 'size', v.size)} />`,
+      }),
     },
   ],
   props: [
@@ -42,13 +37,20 @@ export const spinner: ComponentDoc = {
       name: 'size',
       type: `'sm' | 'md' | 'lg' | 'xl'`,
       default: `'md'`,
-      description: 'Diameter of the spinner.',
+      description: 'Diameter.',
+    },
+    {
+      name: 'label',
+      type: 'string',
+      default: `'Loading'`,
+      description: 'What screen readers announce. It becomes the `aria-label`.',
     },
   ],
-  tokens: [{ name: 'currentColor', description: 'The spinner inherits the parent text color.' }],
+  tokens: [{ name: 'currentColor', description: 'The spinner uses the text color of its parent.' }],
   a11y: [
-    'Wrap it in `role="status"` with an `aria-label` so the loading state is announced.',
-    'Under `prefers-reduced-motion: reduce` the spinner stops rotating and renders a static arc.',
+    'The components set `role="status"` and the label. In plain HTML, add both yourself.',
+    'With reduced motion turned on, the spinner is a still arc.',
+    'Inside a button, use the [loading](/components/button#demo-icon) option. It disables the button too.',
   ],
-  related: ['progress', 'skeleton'],
+  related: ['progress', 'skeleton', 'button'],
 };

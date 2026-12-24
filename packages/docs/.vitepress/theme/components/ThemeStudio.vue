@@ -1,243 +1,247 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
-import type { Disposer } from '@hydrateless/enhancers';
-import { enhanceDemo } from '../lib/demo-runtime';
+import { computed, onMounted, reactive, ref } from 'vue';
+import { useClipboard } from '../lib/clipboard';
+import {
+  DEFAULT_THEME,
+  DENSITIES,
+  FONTS,
+  NEUTRALS,
+  parseHex,
+  themeContrast,
+  themeCss,
+  themeTokens,
+  type ThemeOptions,
+} from '../lib/theme';
 import CodeView from './CodeView.vue';
+import Icon from './Icon.vue';
+import ThemePreview from './ThemePreview.vue';
 
-interface ThemeState {
-  primary: string;
-  border: string;
-  radius: number;
-  size: number;
-  font: string;
-  mode: 'light' | 'dark';
-}
+const PRESETS: { name: string; theme: Partial<ThemeOptions> }[] = [
+  { name: 'Default', theme: {} },
+  { name: 'Plum', theme: { primary: '#804893', neutral: 'match', radius: 10, font: 'humanist' } },
+  { name: 'Forest', theme: { primary: '#1f7a4d', neutral: 'stone', radius: 4, font: 'serif' } },
+  { name: 'Ember', theme: { primary: '#c2410c', neutral: 'stone', radius: 14, density: 'roomy' } },
+  { name: 'Ink', theme: { primary: '#18181b', neutral: 'gray', radius: 0, density: 'compact' } },
+  { name: 'Lemon', theme: { primary: '#f7d962', neutral: 'gray', radius: 16, font: 'geometric' } },
+];
 
-const FONTS: Record<string, string> = {
-  System: `ui-sans-serif, system-ui, -apple-system, 'Segoe UI', roboto, helvetica, arial, sans-serif`,
-  Geometric: `'Avenir Next', 'Segoe UI', system-ui, sans-serif`,
-  Serif: `Georgia, 'Times New Roman', serif`,
-  Mono: `ui-monospace, sfmono-regular, 'SF Mono', menlo, consolas, monospace`,
-};
-
-const defaults = (): ThemeState => ({
-  primary: '#3b82f6',
-  border: '#e2e8f0',
-  radius: 8,
-  size: 16,
-  font: 'System',
-  mode: 'light',
-});
-
-const state = reactive<ThemeState>(defaults());
-
-function hexToHsl(hex: string): [number, number, number] {
-  const m = hex.replace('#', '');
-  const r = parseInt(m.slice(0, 2), 16) / 255;
-  const g = parseInt(m.slice(2, 4), 16) / 255;
-  const b = parseInt(m.slice(4, 6), 16) / 255;
-  const max = Math.max(r, g, b);
-  const min = Math.min(r, g, b);
-  let h = 0;
-  const l = (max + min) / 2;
-  const d = max - min;
-  const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
-  if (d !== 0) {
-    if (max === r) h = ((g - b) / d) % 6;
-    else if (max === g) h = (b - r) / d + 2;
-    else h = (r - g) / d + 4;
-    h *= 60;
-    if (h < 0) h += 360;
-  }
-  return [Math.round(h), Math.round(s * 100), Math.round(l * 100)];
-}
-
-const clamp = (n: number, lo = 0, hi = 100) => Math.min(hi, Math.max(lo, n));
-function hsl(h: number, s: number, l: number, a = 1): string {
-  return a === 1 ? `hsl(${h}deg ${s}% ${l}%)` : `hsl(${h}deg ${s}% ${l}% / ${a})`;
-}
-
-// Choose the higher-contrast foreground using relative luminance.
-function foreground(hex: string): string {
-  const channels = [1, 3, 5].map((offset) => {
-    const value = parseInt(hex.slice(offset, offset + 2), 16) / 255;
-    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-  });
-  const luminance = channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
-  return luminance > 0.179 ? '#000000' : '#ffffff';
-}
-
-const vars = computed<Record<string, string>>(() => {
-  const [h, s, l] = hexToHsl(state.primary);
-  const dark = state.mode === 'dark';
-  const r = state.radius;
-  const primaryFg = foreground(state.primary);
-  const hoverDirection = primaryFg === '#000000' ? 1 : -1;
-  return {
-    '--hl-primary': hsl(h, s, l),
-    '--hl-primary-hover': hsl(h, s, clamp(l + hoverDirection * 8)),
-    '--hl-primary-active': hsl(h, s, clamp(l + hoverDirection * 16)),
-    '--hl-primary-fg': primaryFg,
-    '--hl-primary-subtle': dark ? hsl(h, clamp(s - 20), 22, 0.5) : hsl(h, clamp(s + 10), 95),
-    '--hl-primary-subtle-fg': dark ? hsl(h, clamp(s - 10), 80) : hsl(h, s, 20),
-    '--hl-ring': hsl(h, s, l),
-    '--hl-focus-ring': 'var(--hl-border-width-2) solid var(--hl-ring)',
-    '--hl-focus-shadow': '0 0 0 3px color-mix(in oklab, var(--hl-ring) 30%, transparent)',
-    '--hl-border': state.border,
-    '--hl-border-strong': state.border,
-    '--hl-radius-xs': `${Math.round(r * 0.25)}px`,
-    '--hl-radius-sm': `${Math.round(r * 0.5)}px`,
-    '--hl-radius-md': `${r}px`,
-    '--hl-radius-lg': `${Math.round(r * 1.5)}px`,
-    '--hl-radius-xl': `${Math.round(r * 2)}px`,
-    '--hl-radius-2xl': `${Math.round(r * 2.5)}px`,
-    '--hl-text-base': `${state.size}px`,
-    '--hl-text-xs': `${state.size * 0.75}px`,
-    '--hl-text-sm': `${state.size * 0.875}px`,
-    '--hl-text-lg': `${state.size * 1.125}px`,
-    '--hl-text-xl': `${state.size * 1.25}px`,
-    '--hl-font-sans': FONTS[state.font],
-  };
-});
-
-const cssText = computed(() => {
-  const lines = Object.entries(vars.value).map(([k, v]) => `  ${k}: ${v};`);
-  return `:root {\n  color-scheme: ${state.mode};\n${lines.join('\n')}\n}`;
-});
-
-const previewEl = ref<HTMLElement | null>(null);
-let disposer: Disposer | undefined;
-const revision = ref(0);
+const theme = reactive<ThemeOptions>({ ...DEFAULT_THEME });
 const mounted = ref(false);
-function enhance() {
-  if (previewEl.value) disposer = enhanceDemo(previewEl.value);
+
+const tokens = computed(() => themeTokens(theme));
+const css = computed(() => themeCss(tokens.value));
+const checks = computed(() => themeContrast(theme));
+
+const isActive = (preset: Partial<ThemeOptions>): boolean =>
+  Object.entries({ ...DEFAULT_THEME, ...preset }).every(
+    ([key, value]) => theme[key as keyof ThemeOptions] === value,
+  );
+
+// The text field accepts anything while typing and applies complete colors.
+const hexDraft = ref<string | null>(null);
+function setHex(value: string) {
+  hexDraft.value = value;
+  if (parseHex(value)) theme.primary = `#${value.trim().replace('#', '').toLowerCase()}`;
 }
+
+function apply(next: Partial<ThemeOptions>) {
+  Object.assign(theme, DEFAULT_THEME, next);
+  hexDraft.value = null;
+}
+
+/* The theme travels in the query string, so a link opens the same settings. */
+const shareUrl = computed(() => {
+  if (!mounted.value) return '';
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(theme)) {
+    if (value !== DEFAULT_THEME[key as keyof ThemeOptions]) {
+      query.set(key, String(value).replace('#', ''));
+    }
+  }
+  const { origin, pathname } = window.location;
+  return `${origin}${pathname}${query.size ? `?${query}` : ''}`;
+});
+const { status: shareStatus, copy: share } = useClipboard(() => shareUrl.value);
+
+function fromQuery(query: URLSearchParams): Partial<ThemeOptions> {
+  const next: Partial<ThemeOptions> = {};
+  const primary = query.get('primary');
+  if (primary && parseHex(primary)) next.primary = `#${primary.toLowerCase()}`;
+  const radius = Number(query.get('radius') ?? NaN);
+  if (radius >= 0 && radius <= 20) next.radius = Math.round(radius);
+  const text = Number(query.get('text') ?? NaN);
+  if (text >= 13 && text <= 20) next.text = Math.round(text);
+  const choice = <T extends object>(key: string, options: T): keyof T | undefined => {
+    const value = query.get(key);
+    return value && Object.hasOwn(options, value) ? (value as keyof T) : undefined;
+  };
+  const neutral = choice('neutral', NEUTRALS);
+  if (neutral) next.neutral = neutral;
+  const font = choice('font', FONTS);
+  if (font) next.font = font;
+  const density = choice('density', DENSITIES);
+  if (density) next.density = density;
+  return next;
+}
+
 onMounted(() => {
-  enhance();
+  apply(fromQuery(new URLSearchParams(window.location.search)));
   mounted.value = true;
 });
-onBeforeUnmount(() => disposer?.());
-watch(revision, () => disposer?.(), { flush: 'pre' });
-watch(revision, enhance, { flush: 'post' });
-
-function reset() {
-  Object.assign(state, defaults());
-  revision.value += 1;
-}
-
-const preview = `
-<div class="hl-card" style="max-width:none">
-  <div class="hl-card-header">
-    <h3 class="hl-card-title">Project settings</h3>
-    <p class="hl-card-description">Preview your theme across real components.</p>
-  </div>
-  <div class="hl-card-body" style="display:grid;gap:1rem">
-    <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center">
-      <button class="hl-button" data-hl-intent="primary">Save</button>
-      <button class="hl-button" data-hl-intent="primary" data-hl-variant="soft">Soft</button>
-      <button class="hl-button" data-hl-variant="outline">Outline</button>
-      <span class="hl-badge" data-hl-intent="primary">New</span>
-      <span class="hl-badge" data-hl-intent="success" data-hl-variant="soft">Active</span>
-    </div>
-    <div class="hl-field">
-      <label class="hl-label" for="studio-workspace">Workspace name</label>
-      <input id="studio-workspace" class="hl-input" value="Hydrateless" />
-    </div>
-    <label class="hl-switch">
-      <input type="checkbox" role="switch" checked />
-      Enable notifications
-    </label>
-    <div class="hl-alert" data-hl-intent="info" role="status">
-      <div class="hl-alert-body">
-        <p style="margin:0">Your changes preview live as you edit tokens.</p>
-      </div>
-    </div>
-    <div class="hl-tabs" data-hl-tabs>
-      <div role="tablist" aria-label="Project">
-        <button role="tab" id="studio-overview" aria-controls="studio-overview-panel" aria-selected="true">Overview</button>
-        <button role="tab" id="studio-activity" aria-controls="studio-activity-panel" aria-selected="false" tabindex="-1">Activity</button>
-      </div>
-      <div role="tabpanel" id="studio-overview-panel" aria-labelledby="studio-overview" tabindex="0">Tabs, accordions, and the rest pick up your tokens too.</div>
-      <div role="tabpanel" id="studio-activity-panel" aria-labelledby="studio-activity" tabindex="0" hidden>Second panel.</div>
-    </div>
-  </div>
-</div>`;
 </script>
 
 <template>
-  <div class="hl-studio">
-    <div class="hl-studio-controls">
-      <label class="hl-knob">
-        <span class="hl-knob-label">Primary color</span>
-        <input
+  <p class="docs-no-js">
+    The studio needs JavaScript. The <a href="/guide/theming">theming guide</a> lists every variable
+    you can set by hand.
+  </p>
+  <div class="docs-studio" :data-studio-ready="mounted ? '' : undefined">
+    <form class="docs-studio-controls" aria-label="Theme settings" @submit.prevent>
+      <fieldset class="docs-studio-presets">
+        <legend>Start from</legend>
+        <button
+          v-for="preset in PRESETS"
+          :key="preset.name"
+          type="button"
           :disabled="!mounted"
-          type="color"
-          aria-label="Primary color"
-          v-model="state.primary"
+          :aria-pressed="isActive(preset.theme)"
+          @click="apply(preset.theme)"
+        >
+          <i :style="{ background: preset.theme.primary ?? DEFAULT_THEME.primary }" />
+          {{ preset.name }}
+        </button>
+      </fieldset>
+
+      <div class="docs-studio-field">
+        <label for="studio-hex">Primary color</label>
+        <span class="docs-studio-color">
+          <input
+            v-model="theme.primary"
+            type="color"
+            aria-label="Primary color picker"
+            :disabled="!mounted"
+            @input="hexDraft = null"
+          />
+          <input
+            id="studio-hex"
+            type="text"
+            spellcheck="false"
+            autocomplete="off"
+            maxlength="7"
+            :disabled="!mounted"
+            :value="hexDraft ?? theme.primary"
+            :aria-invalid="hexDraft !== null && !parseHex(hexDraft) ? 'true' : undefined"
+            @input="setHex(($event.target as HTMLInputElement).value)"
+            @blur="hexDraft = null"
+          />
+        </span>
+      </div>
+
+      <label class="docs-studio-field">
+        Neutrals
+        <select v-model="theme.neutral" class="hl-knob-select" :disabled="!mounted">
+          <option v-for="(name, key) in NEUTRALS" :key="key" :value="key">{{ name }}</option>
+        </select>
+      </label>
+
+      <!-- An output is labelable too, so a wrapping label would name it instead. -->
+      <div class="docs-studio-field">
+        <span>
+          <label for="studio-radius">Corner radius</label>
+          <output for="studio-radius">{{ theme.radius }}px</output>
+        </span>
+        <input
+          id="studio-radius"
+          v-model.number="theme.radius"
+          type="range"
+          min="0"
+          max="20"
+          :aria-valuetext="`${theme.radius} pixels`"
+          :disabled="!mounted"
         />
-      </label>
-      <label class="hl-knob">
-        <span class="hl-knob-label">Border color</span>
-        <input :disabled="!mounted" type="color" aria-label="Border color" v-model="state.border" />
-      </label>
-      <label class="hl-knob">
-        <span class="hl-knob-label">Radius</span>
-        <span class="hl-knob-range">
-          <input
-            :disabled="!mounted"
-            type="range"
-            min="0"
-            max="24"
-            step="1"
-            aria-label="Radius"
-            v-model.number="state.radius"
-          />
-          <output>{{ state.radius }}px</output>
+      </div>
+
+      <div class="docs-studio-field">
+        <span>
+          <label for="studio-text">Text size</label>
+          <output for="studio-text">{{ theme.text }}px</output>
         </span>
-      </label>
-      <label class="hl-knob">
-        <span class="hl-knob-label">Base size</span>
-        <span class="hl-knob-range">
-          <input
-            :disabled="!mounted"
-            type="range"
-            min="14"
-            max="18"
-            step="1"
-            aria-label="Base size"
-            v-model.number="state.size"
-          />
-          <output>{{ state.size }}px</output>
-        </span>
-      </label>
-      <label class="hl-knob">
-        <span class="hl-knob-label">Font</span>
-        <select :disabled="!mounted" class="hl-knob-select" aria-label="Font" v-model="state.font">
-          <option v-for="(_, name) in FONTS" :key="name" :value="name">{{ name }}</option>
+        <input
+          id="studio-text"
+          v-model.number="theme.text"
+          type="range"
+          min="13"
+          max="20"
+          :aria-valuetext="`${theme.text} pixels`"
+          :disabled="!mounted"
+        />
+      </div>
+
+      <label class="docs-studio-field">
+        Font
+        <select v-model="theme.font" class="hl-knob-select" :disabled="!mounted">
+          <option v-for="(name, key) in FONTS" :key="key" :value="key">{{ name }}</option>
         </select>
       </label>
-      <label class="hl-knob">
-        <span class="hl-knob-label">Mode</span>
-        <select :disabled="!mounted" class="hl-knob-select" aria-label="Mode" v-model="state.mode">
-          <option value="light">Light</option>
-          <option value="dark">Dark</option>
+
+      <label class="docs-studio-field">
+        Control height
+        <select v-model="theme.density" class="hl-knob-select" :disabled="!mounted">
+          <option v-for="(name, key) in DENSITIES" :key="key" :value="key">{{ name }}</option>
         </select>
       </label>
-      <button :disabled="!mounted" type="button" class="hl-demo-btn" @click="reset">Reset</button>
+
+      <div class="docs-studio-actions">
+        <button type="button" class="hl-demo-btn" :disabled="!mounted" @click="apply({})">
+          <Icon name="reset" /> Reset
+        </button>
+        <button type="button" class="hl-demo-btn" :disabled="!mounted" @click="share">
+          <Icon :name="shareStatus === 'copied' ? 'check' : 'link'" />
+          <span aria-live="polite">{{
+            shareStatus === 'copied'
+              ? 'Link copied'
+              : shareStatus === 'failed'
+                ? "Couldn't copy"
+                : 'Copy link'
+          }}</span>
+        </button>
+      </div>
+    </form>
+
+    <ThemePreview :tokens="tokens" />
+
+    <div class="docs-studio-contrast">
+      <table class="docs-table">
+        <caption>
+          Contrast of the primary color. Text needs at least 4.5 to 1.
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Where</th>
+            <th scope="col">Light</th>
+            <th scope="col">Dark</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="check in checks" :key="check.name">
+            <th scope="row">{{ check.name }}</th>
+            <td v-for="ratio in [check.light, check.dark]" :data-low="ratio < 4.5 ? '' : undefined">
+              {{ ratio.toFixed(1) }} to 1<template v-if="ratio < 4.5">, too low</template>
+            </td>
+          </tr>
+        </tbody>
+      </table>
     </div>
 
-    <div
-      :key="revision"
-      ref="previewEl"
-      class="hl-studio-preview"
-      :data-hl-theme="state.mode"
-      :style="vars"
-      v-html="preview"
-    />
-
-    <div class="hl-studio-output">
-      <p>Drop this into your global stylesheet to apply the theme:</p>
-      <CodeView :code="cssText" lang="css" />
+    <div class="docs-studio-output">
+      <h2 id="your-theme" class="ignore-header" tabindex="-1">Your theme</h2>
+      <template v-if="css">
+        <p>Add this to a global stylesheet. It holds only the tokens you changed.</p>
+        <CodeView :code="css" lang="css" filename="theme.css" />
+      </template>
+      <p v-else>
+        You're on the defaults, so there's no CSS to add yet. Pick a preset or change a setting.
+      </p>
     </div>
   </div>
 </template>

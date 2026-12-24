@@ -1,27 +1,26 @@
+---
+description: Use Hydrateless in Vue with v-model, slots, and server rendering.
+---
+
 # Vue
 
-`@hydrateless/vue` ships first-class Vue components for every Hydrateless
-primitive. Components render the same semantic markup as the core CSS, so they
-look right before hydration, and the enhancer that adds keyboard navigation,
-ARIA wiring, and focus management is attached on mount and disposed on unmount.
+`@hydrateless/vue` has a component for everything in Hydrateless. Each one renders
+the same HTML as the [component pages](/components/) show, so the server sends a
+page that looks right and mostly works before Vue starts.
 
 ## Install
 
-```bash
-npm install hydrateless @hydrateless/vue
-```
+<InstallTabs packages="hydrateless @hydrateless/vue" />
 
-Requires **Vue 3.5 or later** (the package uses `useId()` for SSR-stable ids
-and `useTemplateRef()`). Import the CSS once at your app entry:
+It needs Vue 3.5 or later. Import the stylesheet once, where your app starts:
 
 ```js
 import 'hydrateless/hydrateless.css';
 ```
 
-## Components
+You don't need `@hydrateless/auto`. The components bring their own enhancers.
 
-Composable primitives use a **compound API**: a parent plus named parts you
-arrange with slots.
+## Your first component
 
 ```vue
 <script setup>
@@ -29,277 +28,192 @@ import { Tabs, TabList, Tab, TabPanel } from '@hydrateless/vue';
 </script>
 
 <template>
-  <Tabs default-value="overview">
-    <TabList>
-      <Tab value="overview">Overview</Tab>
-      <Tab value="install">Install</Tab>
+  <Tabs default-value="monthly">
+    <TabList aria-label="Billing">
+      <Tab value="monthly">Monthly</Tab>
+      <Tab value="yearly">Yearly</Tab>
     </TabList>
-    <TabPanel>Zero runtime by default.</TabPanel>
-    <TabPanel>npm install hydrateless</TabPanel>
+    <TabPanel>$9 a month</TabPanel>
+    <TabPanel>$90 a year</TabPanel>
   </Tabs>
 </template>
 ```
 
-`Tabs` renders `role="tablist"`, `aria-selected`, `tabindex`, and `hidden` in
-its render function, so server output is already correct and there's no flash
-when the enhancer attaches.
+Every component page has Vue code for its examples. Pick **Vue** once, and the
+whole site remembers.
 
-### `v-model` and uncontrolled state
+## State
 
-Every stateful component works both ways:
+Components keep their own state unless you bind it.
 
-- **Uncontrolled**: pass `default-value` (or `default-open`, `default-query`)
-  and let the component own its state.
-- **Controlled**: bind with `v-model`. The primary value uses plain `v-model`
-  (`modelValue` + `update:modelValue`); named state uses `v-model:open` and
-  `v-model:query`. Programmatic prop changes sync silently without re-emitting
-  updates, while user-driven dismissals (Escape, backdrop click, outside click)
-  flow back into your ref. If the parent rejects an update, the DOM reconciles
-  back to the controlled prop.
+- **To set where it starts**, pass `default-value` or `default-open`.
+- **To control it**, use `v-model`, or `v-model:open` for anything that opens.
 
 ```vue
 <script setup>
 import { ref } from 'vue';
-import { Tabs, TabList, Tab, TabPanel } from '@hydrateless/vue';
+import { Button, Modal, ModalBody, ModalFooter, ModalHeader } from '@hydrateless/vue';
 
-const tab = ref('overview');
-</script>
-
-<template>
-  <Tabs v-model="tab">
-    <TabList>
-      <Tab value="overview">Overview</Tab>
-      <Tab value="install">Install</Tab>
-    </TabList>
-    <TabPanel>...</TabPanel>
-    <TabPanel>...</TabPanel>
-  </Tabs>
-</template>
-```
-
-```vue
-<script setup>
-import { ref } from 'vue';
-import { Modal, ModalHeader, ModalBody, ModalFooter, Button } from '@hydrateless/vue';
-
+const emit = defineEmits(['delete']);
 const open = ref(false);
 </script>
 
 <template>
-  <Button @click="open = true">Delete</Button>
+  <Button intent="danger" @click="open = true">Delete project</Button>
 
   <Modal v-model:open="open">
-    <ModalHeader><h2>Delete project?</h2></ModalHeader>
-    <ModalBody>This can't be undone.</ModalBody>
+    <ModalHeader>Delete this project?</ModalHeader>
+    <ModalBody>You can't undo this.</ModalBody>
     <ModalFooter>
-      <Button variant="ghost" @click="open = false">Cancel</Button>
-      <Button intent="danger">Delete</Button>
+      <Button variant="ghost" @click="open = false">Keep it</Button>
+      <Button intent="danger" @click="emit('delete')">Delete</Button>
     </ModalFooter>
   </Modal>
 </template>
 ```
 
-Which model and emits each component uses:
+`open` also changes when someone closes the dialog with `Esc` or a click outside.
 
-| Component          | Model                                                                                    | Other props and emits                                    |
-| ------------------ | ---------------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| `Tabs`             | `v-model` (string), `default-value`                                                      | `orientation`, `activation`                              |
-| `Accordion`        | `v-model` (string[]), `default-value`                                                    | `allow-multiple`                                         |
-| `Disclosure`       | `v-model:open`, `default-open`                                                           | `title` or the `summary` slot, `name`                    |
-| `Menu`             | `v-model` (open submenu or `null`), `default-value`                                      | `@select="(value, item, checked) => ..."`, `orientation` |
-| `Dropdown`         | `v-model:open`, `default-open`                                                           | `@select`, `close-on-select`, `placement`                |
-| `Modal`, `Drawer`  | `v-model:open`, `default-open`                                                           | `close-on-backdrop`; Drawer `side="start" \| "end"`      |
-| `Popover`          | `v-model:open`, `default-open`                                                           | `placement`, `hover`                                     |
-| `Tooltip`          | `v-model:open`                                                                           | `content`, `placement`, `show-delay`, `hide-delay`       |
-| `Combobox`         | `v-model` (string), `v-model:open`                                                       | `filter`, `auto-highlight`                               |
-| `Command`          | `v-model:query`, `default-query`                                                         | `@command="(value, item) => ..."`, `hotkey`              |
-| `SegmentedControl` | `v-model` (defaults to the first option)                                                 | `options`, `size`                                        |
-| `Pagination`       | `v-model:page`                                                                           | `count`, `sibling-count`, `show-controls`                |
-| Form controls      | `v-model` on `Input`, `Textarea`, `Select`, `Checkbox`, `Switch`, `Slider`, `RadioGroup` |                                                          |
+| Component                                                         | Bind it with                      |
+| ----------------------------------------------------------------- | --------------------------------- |
+| `Tabs`, `Accordion`, `Menu`, `SegmentedControl`, `RadioGroup`     | `v-model`                         |
+| `Input`, `Textarea`, `Select`, `Slider`, `Checkbox`, `Switch`     | `v-model`                         |
+| `Modal`, `Drawer`, `Popover`, `Dropdown`, `Tooltip`, `Disclosure` | `v-model:open`                    |
+| `Combobox`                                                        | `v-model` and `v-model:open`      |
+| `Command`                                                         | `v-model:query`                   |
+| `Pagination`                                                      | `v-model:page`, and it's required |
 
-### Dropdown with checkable items
+Menus also emit `select`, and the command palette emits `command`. A slider gives
+you its value as text, so convert it with `Number()` before you do math.
 
-`DropdownItem` accepts `role="menuitemcheckbox" | "menuitemradio"` and
-`checked`; `DropdownGroup` wraps a labeled `role="group"`. The trigger renders
-`popovertarget` and the menu renders `popover`, so the menu opens before
-JavaScript loads.
+## Open without waiting for Vue
+
+`ModalTrigger`, `DrawerTrigger`, and `PopoverTrigger` render HTML buttons that the
+browser handles itself. They work as soon as the HTML arrives, and they need no
+state:
 
 ```vue
 <script setup>
-import {
-  Dropdown,
-  DropdownTrigger,
-  DropdownMenu,
-  DropdownGroup,
-  DropdownItem,
-  DropdownSeparator,
-} from '@hydrateless/vue';
+import { Modal, ModalBody, ModalHeader, ModalTrigger } from '@hydrateless/vue';
 </script>
 
 <template>
-  <Dropdown @select="(value, item, checked) => console.log(value, checked)">
-    <DropdownTrigger>View</DropdownTrigger>
-    <DropdownMenu>
-      <DropdownGroup label="Show">
-        <DropdownItem value="grid" role="menuitemradio" checked>Grid</DropdownItem>
-        <DropdownItem value="list" role="menuitemradio">List</DropdownItem>
-      </DropdownGroup>
-      <DropdownSeparator />
-      <DropdownItem value="hidden" role="menuitemcheckbox">Show hidden files</DropdownItem>
-      <DropdownItem value="reset" disabled>Reset view</DropdownItem>
-    </DropdownMenu>
-  </Dropdown>
-</template>
-```
-
-### Pre-hydration overlay triggers
-
-`ModalTrigger`, `DrawerTrigger`, and `PopoverTrigger` render native HTML
-invoker buttons (`command` + `commandfor`, or `popovertarget` +
-`popovertargetaction`), so modals, drawers, and popovers open and close before
-hydration without reactive open state:
-
-```vue
-<script setup>
-import { Modal, ModalTrigger, ModalHeader, ModalBody, ModalFooter } from '@hydrateless/vue';
-</script>
-
-<template>
-  <ModalTrigger target="delete-modal" class="hl-button">Delete</ModalTrigger>
-  <Modal id="delete-modal">
-    <ModalHeader><h2>Delete project?</h2></ModalHeader>
-    <ModalBody>This can't be undone.</ModalBody>
-    <ModalFooter>
-      <ModalTrigger target="delete-modal" command="close" class="hl-button">Cancel</ModalTrigger>
-    </ModalFooter>
+  <ModalTrigger target="terms" class="hl-button">Read the terms</ModalTrigger>
+  <Modal id="terms">
+    <ModalHeader>Terms</ModalHeader>
+    <ModalBody>…</ModalBody>
   </Modal>
 </template>
 ```
 
-### Available components
+## Forms
 
-| Group        | Components                                                                                                                                                                                                                                                         |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Disclosure   | `Accordion`, `AccordionItem`, `Disclosure`, `Tabs`, `TabList`, `Tab`, `TabPanel`                                                                                                                                                                                   |
-| Overlays     | `Dropdown` (+ `DropdownTrigger`, `DropdownMenu`, `DropdownGroup`, `DropdownItem`, `DropdownSeparator`), `Menu`, `MenuItem`, `MenuSubmenu`, `Modal`, `ModalTrigger`, `Drawer`, `DrawerTrigger` (+ `Header`/`Body`/`Footer`), `Popover`, `PopoverTrigger`, `Tooltip` |
-| Forms        | `Field`, `FieldLabel`, `FieldHelp`, `FieldError`, `Fieldset`, `Input`, `Textarea`, `Select`, `Checkbox`, `Switch`, `Slider`, `RadioGroup`, `Radio`, `SegmentedControl`, `Button`                                                                                   |
-| Combobox     | `Combobox`, `ComboboxInput`, `ComboboxList`, `ComboboxOption`                                                                                                                                                                                                      |
-| Command      | `Command`, `CommandInput`, `CommandList`, `CommandGroup`, `CommandItem`, `CommandEmpty`                                                                                                                                                                            |
-| Feedback     | `Alert`, `Badge`, `Progress`, `Spinner`, `Skeleton`, `ToastRegion`                                                                                                                                                                                                 |
-| Data display | `Card` (+ `CardHeader`, `CardBody`, `CardFooter`, `CardTitle`, `CardDescription`), `Avatar`, `AvatarGroup`, `Kbd`, `Separator`, `Table`                                                                                                                            |
-| Navigation   | `Breadcrumb`, `BreadcrumbItem`, `Pagination`, `Toc`, `SkipLink`                                                                                                                                                                                                    |
-
-Every component forwards `class`, `id`, and other attributes to its root
-element, and template refs resolve to the root DOM node.
-
-## Forms and `useField`
-
-`Field` provides a shared id so `FieldLabel`, `FieldHelp`, and `FieldError`
-wire `for` and `aria-describedby` for you. The built-in controls read that
-context automatically, and work without it.
+`Field` connects a label, help text, and an error to the control inside it:
 
 ```vue
 <script setup>
-import { ref } from 'vue';
 import { Field, Input } from '@hydrateless/vue';
 
-const email = ref('');
-const error = ref('');
+defineProps({ error: String });
+const email = defineModel();
 </script>
 
 <template>
-  <Field label="Email" description="We never share it." :error="error" required>
-    <Input type="email" name="email" v-model="email" />
+  <Field label="Email" description="We'll only use it to send receipts." :error="error" required>
+    <Input v-model="email" type="email" name="email" />
   </Field>
 </template>
 ```
 
-For a custom control, `useField()` returns reactive bindings
-(`{ id, describedBy, invalid, required }`) inside a `Field` and `null` outside
-one:
+Bind form components with `v-model`, and listen with `@update:model-value`.
+Native `@input` and `@change` listeners and a plain `value`
+[don't work on them yet](https://github.com/hydrateless/hydrateless/issues/48).
+
+[Forms](/guide/forms) covers validation and using your own controls.
+
+## Toasts
+
+Call `useToast()` in any component. There's no plugin to install:
 
 ```vue
 <script setup>
-import { useField } from '@hydrateless/vue';
-
-const field = useField();
-</script>
-
-<template>
-  <input
-    type="color"
-    :id="field?.id"
-    :aria-describedby="field?.describedBy"
-    :aria-invalid="field?.invalid || undefined"
-    :required="field?.required"
-  />
-</template>
-```
-
-See [Forms](/guide/forms) for validation states and native constraint
-validation.
-
-## Toasts and `useToast`
-
-`useToast()` returns `{ show(message, { duration, intent }), dismiss(toast), dismissAll() }`
-and works from any component with no plugin or provider. The first `show()`
-creates a polite live region at the end of `<body>`; render `<ToastRegion />`
-once if you want to control where toasts appear.
-
-```vue
-<script setup>
-import { ToastRegion, useToast } from '@hydrateless/vue';
+import { Button, useToast } from '@hydrateless/vue';
 
 const toast = useToast();
 </script>
 
 <template>
-  <button @click="toast.show('Saved', { intent: 'success' })">Save</button>
-  <ToastRegion />
+  <Button @click="toast.show('Saved', { intent: 'success' })">Save</Button>
 </template>
 ```
 
-`intent` is one of `info`, `success`, `warning`, or `danger`; `danger` toasts
-are announced assertively.
+It adds a region to the page the first time. To choose where toasts appear or how
+long they stay, render one `<ToastRegion>` yourself. See
+[Toast](/components/toast).
 
-## `useEnhancer`
+## Classes, attributes, and refs
 
-The one low-level escape hatch. Attach any enhancer to a template ref and get
-back a shallow ref to its imperative API:
+Classes and attributes go on the outer element, with a few exceptions that suit
+forms and menus:
+
+- `Checkbox`, `Switch`, and `Radio` put `class` on the label and everything else
+  on the input.
+- `Select` puts everything on the `<select>`, not on the wrapper around it.
+- `DropdownItem` and `MenuItem` put everything on the button or link, not on the
+  list item.
+
+A template ref gives you the component. Its element is `ref.value.$el`.
+
+## Use an enhancer directly
+
+Some enhancers have no props of their own, such as sorting a table. Attach one to
+your own markup with `useEnhancer`:
 
 ```vue
 <script setup>
 import { useTemplateRef } from 'vue';
-import { useEnhancer } from '@hydrateless/vue';
-import { enhanceTabs } from '@hydrateless/enhancers';
+import { Table, useEnhancer } from '@hydrateless/vue';
+import { enhanceTable } from '@hydrateless/enhancers/table';
+
+defineProps({ rows: Array });
 
 const host = useTemplateRef('host');
-const api = useEnhancer(host, enhanceTabs, { activation: 'automatic' });
-// api.value?.setValue('install')
+const table = useEnhancer(host, enhanceTable, {
+  onValueChange: (sort) => console.log(sort),
+});
+// table.value?.setValue({ column: 'score', direction: 'descending' });
 </script>
 
 <template>
-  <div ref="host" class="hl-tabs" data-hl-tabs>
-    <!-- your own tablist and tabpanel markup -->
+  <div ref="host">
+    <Table data-hl-table>
+      <thead>
+        <tr>
+          <th data-hl-sort="name">Name</th>
+          <th data-hl-sort="score">Score</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr v-for="row in rows" :key="row.name">
+          <td>{{ row.name }}</td>
+          <td>{{ row.score }}</td>
+        </tr>
+      </tbody>
+    </Table>
   </div>
 </template>
 ```
 
-Signature: `useEnhancer(elRef, enhancer, options?, deps?)`.
+It takes a template ref, the enhancer, its options, and what to watch. If an
+option changes, pass the options as a function and list what it depends on:
 
-- The enhancer runs on the client only (in `onMounted`), so components stay
-  SSR-safe, and is destroyed in `onBeforeUnmount`.
-- `options` may be a plain object, a ref, or a getter; when `deps` changes,
-  `options` is re-read and applied in place via `handle.update()`, preserving
-  open overlays and active state.
+```js
+useEnhancer(
+  host,
+  enhanceTabs,
+  () => ({ activation: props.activation }),
+  () => props.activation,
+);
+```
 
-All shipped components are built on this composable, so custom wrappers behave
-exactly like the built-in ones. See [Composing](/guide/composing#writing-your-own-enhancer)
-for writing an enhancer to attach.
-
-## TypeScript
-
-Type definitions ship with the package. Every component exports its public
-prop type (`TabsProps`, `DropdownItemProps`, `ModalProps`, `TableProps`, and so
-on), and the enhancer API types (`TabsApi`, `ModalApi`, `ToastApi`,
-`ToastIntent`) are re-exported for reuse.
+Install `@hydrateless/enhancers` if you import from it. See [Write your own enhancer](/guide/composing#write-your-own-enhancer) to make one.
