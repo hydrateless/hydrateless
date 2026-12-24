@@ -322,6 +322,17 @@
   border-radius: 4px;
 }
 
+/* VitePress removes the outline from fields. Give it back, except in examples,
+   which bring their own, and in search, where the whole box is the field. */
+:is(input, select, textarea):focus-visible:not(
+    .docs-live *,
+    .hl-demo-stage *,
+    .VPLocalSearchBox *
+  ) {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: 2px;
+}
+
 .docs-sr-only {
   position: absolute;
   width: 1px;

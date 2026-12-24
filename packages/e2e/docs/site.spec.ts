@@ -482,3 +482,25 @@ test('menus over the homepage hero use readable colors', async ({ page }) => {
     }
   }
 });
+
+test('every field shows a focus ring, and gallery cards take clicks anywhere', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/playground/theme');
+  await expect(page.locator('.docs-studio')).toHaveAttribute('data-studio-ready', '');
+  for (const field of await page.locator('.docs-studio-controls :is(input, select)').all()) {
+    await field.focus();
+    // Focus set by a script counts as keyboard focus only after a key press.
+    await page.keyboard.press('Shift');
+    await expect(field).toHaveCSS('outline-style', 'solid');
+  }
+
+  await page.goto('/components/');
+  const search = page.getByRole('searchbox', { name: 'Filter components' });
+  await search.focus();
+  await expect(search).toHaveCSS('outline-style', 'solid');
+  const card = page.locator('.docs-gallery-card').filter({ hasText: 'Accordion' });
+  await card.locator('.docs-thumb').scrollIntoViewIfNeeded();
+  const box = (await card.locator('.docs-thumb').boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(page).toHaveURL(/\/components\/accordion$/);
+});

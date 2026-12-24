@@ -83,6 +83,8 @@
 }
 
 .vp-doc .docs-gallery-card h3 {
+  /* VitePress positions headings, which would trap the link's click area. */
+  position: static;
   margin: 0.8rem 0 0;
   font-size: 1.1rem;
 }

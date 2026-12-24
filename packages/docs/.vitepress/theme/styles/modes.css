@@ -95,3 +95,48 @@
     background-color: ButtonFace;
   }
 }
+
+/* ------------------------------------------------------------------ Print */
+@media print {
+  .VPNav,
+  .VPLocalNav,
+  .VPSidebar,
+  .VPDoc .aside,
+  .VPDocFooter .prev-next,
+  .hl-demo-toolbar,
+  .hl-knobs,
+  .docs-copy,
+  .docs-tabs button:not([aria-pressed='true']),
+  .docs-gallery-filter,
+  .vp-doc .header-anchor,
+  .vp-doc button.copy {
+    display: none !important;
+  }
+
+  .VPContent,
+  .VPContent.has-sidebar {
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .vp-doc pre,
+  .docs-code pre {
+    white-space: pre-wrap !important;
+    max-block-size: none !important;
+  }
+
+  .hl-demo-preview {
+    border-start-start-radius: inherit;
+    border-start-end-radius: inherit;
+  }
+
+  .hl-demo-preview,
+  .docs-gallery-card,
+  .vp-doc tr {
+    break-inside: avoid;
+  }
+
+  .vp-doc :is(h1, h2, h3) {
+    break-after: avoid;
+  }
+}
