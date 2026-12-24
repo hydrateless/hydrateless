@@ -454,6 +454,7 @@ test('without JavaScript, the homepage stays readable and hides dead controls', 
 
 test('high contrast keeps the studio swatches and marks the chosen one', async ({
   browser,
+  browserName,
   baseURL,
 }) => {
   const context = await browser.newContext({ forcedColors: 'active', baseURL });
@@ -461,8 +462,11 @@ test('high contrast keeps the studio swatches and marks the chosen one', async (
   await page.goto('/playground/theme');
   const forest = page.getByRole('button', { name: 'Forest' });
   await forest.click();
-  await expect(forest.locator('i')).toHaveCSS('forced-color-adjust', 'none');
-  await expect(forest).toHaveCSS('border-top-width', '2px');
+  await expect(forest.locator('i')).toHaveCSS('background-color', 'rgb(31, 122, 77)');
+  // Safari has no forced colors mode, so its normal pressed style applies.
+  const active = await page.evaluate(() => matchMedia('(forced-colors: active)').matches);
+  expect(active).toBe(browserName !== 'webkit');
+  await expect(forest).toHaveCSS('border-top-width', active ? '2px' : '1px');
   await context.close();
 });
 
