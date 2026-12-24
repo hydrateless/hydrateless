@@ -102,7 +102,7 @@ for (const component of allComponents) {
         colorScheme,
       ).toEqual([]);
     }
-    for (const width of [375, 320]) {
+    for (const width of [768, 375, 320]) {
       await page.setViewportSize({ width, height: 850 });
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),

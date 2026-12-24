@@ -52,6 +52,20 @@
   transform-origin: 50% 100%;
 }
 
+/* The art crops from the right, so bring the drop along. */
+@media (max-width: 1280px) {
+  .docs-art.is-wide .docs-art-drop {
+    translate: -60px 0;
+  }
+}
+
+@media (max-width: 1140px) {
+  .docs-art.is-wide .docs-art-drop {
+    translate: -125px 0;
+    scale: 0.85;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .docs-art-drop {
     animation: docs-drop-land 0.9s cubic-bezier(0.3, 1.25, 0.5, 1) 0.1s backwards;
@@ -172,6 +186,16 @@
 
 .Layout:has(.docs-home) .VPNavBar.home.top .divider-line {
   background-color: transparent;
+}
+
+/* Its menus open on the page's own surface, so they need the page's colors back. */
+.Layout:has(.docs-home) .VPNavBar .VPFlyout .menu {
+  --vp-c-text-1: var(--docs-text-1);
+  --vp-c-text-2: var(--docs-text-2);
+  --vp-c-brand-1: var(--docs-brand-1);
+  --vp-c-divider: var(--docs-divider);
+  --vp-c-bg-alt: var(--docs-bg-alt);
+  --vp-c-border: var(--docs-border);
 }
 
 /* The same for the server-rendered bar, before VitePress marks it `home`. With
@@ -558,7 +582,7 @@
   }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 959px) {
   .docs-hero {
     align-items: start;
     min-block-size: 0;

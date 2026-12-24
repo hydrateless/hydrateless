@@ -33,6 +33,18 @@
   backdrop-filter: blur(8px);
 }
 
+/* Everything on the bar has to fit an upright tablet. */
+@media (min-width: 768px) and (max-width: 879px) {
+  .VPNavBar .VPNavBarMenuLink,
+  .VPNavBar .VPFlyout > .button {
+    padding-inline: 8px;
+  }
+
+  .VPNavBar .DocSearch-Button-Keys {
+    display: none;
+  }
+}
+
 /* --------------------------------------------------------------- Sidebar */
 .VPSidebar {
   border-inline-end: 1px solid var(--vp-c-divider);
@@ -358,4 +370,9 @@
   color: var(--vp-c-brand-1);
   text-decoration: underline;
   text-underline-offset: 4px;
+}
+
+/* The box has its own clear button. */
+.VPLocalSearchBox .search-input::-webkit-search-cancel-button {
+  display: none;
 }

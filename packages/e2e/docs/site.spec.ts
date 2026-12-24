@@ -203,9 +203,7 @@ test('guide demos run the same example as the component page', async ({ page }) 
   }
 });
 
-test('every page passes accessibility checks and fits a phone in both color schemes', async ({
-  page,
-}) => {
+test('every page passes accessibility checks and fits every screen size', async ({ page }) => {
   test.slow();
   for (const path of [
     '/',
@@ -244,7 +242,7 @@ test('every page passes accessibility checks and fits a phone in both color sche
         `${path}, ${colorScheme}`,
       ).toEqual([]);
     }
-    for (const width of [390, 320]) {
+    for (const width of [1024, 768, 390, 320]) {
       await page.setViewportSize({ width, height: 850 });
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth - innerWidth),
@@ -466,4 +464,21 @@ test('high contrast keeps the studio swatches and marks the chosen one', async (
   await expect(forest.locator('i')).toHaveCSS('forced-color-adjust', 'none');
   await expect(forest).toHaveCSS('border-top-width', '2px');
   await context.close();
+});
+
+test('menus over the homepage hero use readable colors', async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 800 });
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    await page.goto('/');
+    for (const menu of ['.VPNavBarMenuGroup', '.VPNavBarExtra']) {
+      await page.locator(menu).hover();
+      await expect(page.locator(`${menu} .menu`)).toHaveCSS('opacity', '1');
+      const result = await new AxeBuilder({ page })
+        .include(`${menu} .menu`)
+        .withRules(['color-contrast'])
+        .analyze();
+      expect(result.violations, `${menu}, ${colorScheme}`).toEqual([]);
+    }
+  }
 });

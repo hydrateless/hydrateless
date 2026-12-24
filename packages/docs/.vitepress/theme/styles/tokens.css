@@ -4,6 +4,7 @@
  * examples keep the library's default `--hl-*` tokens, so what you see in a
  * preview is what you get from npm.
  */
+
 :root {
   --plum-25: #fcf9fd;
   --plum-50: #f8f2fa;
@@ -151,4 +152,14 @@ html:not(.dark) {
   ascent-override: 98%;
   descent-override: 30%;
   line-gap-override: 0%;
+}
+
+/* Copies of the page's colors, for undoing an override further down the tree. */
+:root {
+  --docs-text-1: var(--vp-c-text-1);
+  --docs-text-2: var(--vp-c-text-2);
+  --docs-brand-1: var(--vp-c-brand-1);
+  --docs-divider: var(--vp-c-divider);
+  --docs-bg-alt: var(--vp-c-bg-alt);
+  --docs-border: var(--vp-c-border);
 }

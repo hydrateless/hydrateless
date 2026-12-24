@@ -196,7 +196,8 @@
   margin-top: 1rem;
 }
 
-@media (max-width: 860px) {
+/* One column on small screens, and again where the sidebar takes its share. */
+@media (max-width: 860px), (min-width: 960px) and (max-width: 1180px) {
   .docs-studio {
     grid-template-columns: minmax(0, 1fr);
   }
