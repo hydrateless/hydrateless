@@ -49,6 +49,8 @@ test('accordion, tabs, and JS-off baselines retain keyboard behavior after repea
 
   ({ demo, stage } = await open(page, 'tabs'));
   for (let iteration = 0; iteration < 3; iteration++) {
+    // The plain markup looks the same, so wait until the enhancer has run.
+    await expect(stage.locator('.hl-tabs')).toHaveAttribute('data-hl-ready', '');
     await stage.getByRole('tab', { name: 'Overview', exact: true }).focus();
     await page.keyboard.press('ArrowRight');
     await expect(stage.getByRole('tab', { name: 'Features', exact: true })).toBeFocused();
