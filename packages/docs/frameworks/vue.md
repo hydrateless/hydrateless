@@ -125,6 +125,10 @@ const email = defineModel();
 </template>
 ```
 
+Bind form components with `v-model`, and listen with `@update:model-value`.
+Native `@input` and `@change` listeners and a plain `value`
+[don't work on them yet](https://github.com/hydrateless/hydrateless/issues/48).
+
 [Forms](/guide/forms) covers validation and using your own controls.
 
 ## Toasts

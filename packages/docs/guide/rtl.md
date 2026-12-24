@@ -57,6 +57,10 @@ keep code reading from left to right:
 </article>
 ```
 
+Dropdowns and popovers are the exception. The browser places them by the
+direction of the page, so inside a mixed section they
+[line up with the wrong edge](https://github.com/hydrateless/hydrateless/issues/47).
+
 ## Icons
 
 Mirror icons that point forward or back, such as arrows. Leave the others alone:

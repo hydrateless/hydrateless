@@ -24,6 +24,11 @@ enhancer picks up from there:
 The [React](/frameworks/react), [Vue](/frameworks/vue), and
 [Svelte](/frameworks/svelte) components do this from their props.
 
+There's one gap for now. Until the enhancer runs, the stylesheet shows only the
+first tab's panel, so a page that starts on another tab
+[shows no panel at first](https://github.com/hydrateless/hydrateless/issues/45). Start on the first tab, or build the tabs
+[from radio buttons](/components/tabs#demo-css-only).
+
 ## Start the enhancers
 
 On the client, import the auto-loader once:

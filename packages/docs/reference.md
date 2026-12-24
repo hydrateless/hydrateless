@@ -81,6 +81,11 @@ document.addEventListener('hl:select', (event) => {
 });
 ```
 
+Two cases don't work yet. Canceling a radio item in a menu
+[unchecks the whole group](https://github.com/hydrateless/hydrateless/issues/37),
+and canceling a link in a dropdown or the command palette
+[doesn't stop it](https://github.com/hydrateless/hydrateless/issues/38).
+
 ## Enhancers
 
 Every option is optional. Where a description gives a `data-hl-*` attribute, you
