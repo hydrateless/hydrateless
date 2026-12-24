@@ -39,13 +39,13 @@ export const field: ComponentDoc = {
         `<div class="hl-field" data-hl-invalid>
   <label class="hl-label" for="work-email" data-hl-required>Email</label>
   <input class="hl-input" id="work-email" type="email" required aria-invalid="true" aria-describedby="work-email-error" value="ada@example" />
-  <p class="hl-error" id="work-email-error">Add the rest of the address, such as ".com".</p>
+  <p class="hl-error" id="work-email-error">Add the end of the address, such as .com or .org.</p>
 </div>`,
       code: snippets({
         use: ['Field', 'Input'],
         model: { prop: 'value', as: 'email', initial: `'ada@example'` },
         markup: () =>
-          `<Field label="Email" error='Add the rest of the address, such as ".com".' required>
+          `<Field label="Email" error="Add the end of the address, such as .com or .org." required>
   <Input $model type="email" />
 </Field>`,
       }),
